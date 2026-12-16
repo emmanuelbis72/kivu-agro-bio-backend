@@ -362,6 +362,7 @@ async function reversePurchaseInvoiceStock(client, purchaseInvoice, reason) {
     await performStockExit({
       warehouse_id: purchaseInvoice.warehouse_id,
       movement_date: purchaseInvoice.invoice_date,
+      supplier_id: purchaseInvoice.supplier_id,
       product_id: item.product_id,
       quantity: item.quantity,
       quantity_unit: item.quantity_unit || undefined,
@@ -468,6 +469,7 @@ export async function createPurchaseInvoiceWithItems(data) {
       const entryResult = await performStockEntry({
         warehouse_id: data.warehouse_id,
         movement_date: data.invoice_date,
+        supplier_id: data.supplier_id,
         product_id: item.product_id,
         quantity: item.quantity,
         quantity_unit: item.quantity_unit || undefined,
@@ -610,6 +612,7 @@ export async function updatePurchaseInvoiceWithItems(id, data) {
       const entryResult = await performStockEntry({
         warehouse_id: data.warehouse_id,
         movement_date: data.invoice_date,
+        supplier_id: data.supplier_id,
         product_id: item.product_id,
         quantity: item.quantity,
         quantity_unit: item.quantity_unit || undefined,

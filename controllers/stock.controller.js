@@ -1,3 +1,4 @@
+import { getSupplierById } from "../models/supplier.model.js";
 import { normalizeBusinessDate, parseBusinessPeriod } from "../utils/businessDate.util.js";
 import { getProductById, getProductBySku } from "../models/product.model.js";
 import { getWarehouseById } from "../models/warehouse.model.js";
@@ -98,6 +99,22 @@ async function validateWarehouseAndProduct(warehouseId, productId) {
   return { warehouse, product };
 }
 
+function parseOptionalSupplierId(value) {
+  if (value == null || value === "") return null;
+  if (!["string", "number"].includes(typeof value) || !isPositiveInteger(value)) {
+    throw Object.assign(new Error("Le fournisseur sélectionné est invalide."), { statusCode: 400 });
+  }
+  return Number(value);
+}
+
+async function resolveEntrySupplierId(value) {
+  const supplierId = parseOptionalSupplierId(value);
+  if (supplierId && !await getSupplierById(supplierId)) {
+    throw Object.assign(new Error("Fournisseur introuvable."), { statusCode: 404 });
+  }
+  return supplierId;
+}
+
 export async function createStockEntryHandler(req, res, next) {
   try {
     const { value: movement_date, error: dateError } = normalizeBusinessDate(req.body.movement_date, "Date du mouvement");
@@ -147,9 +164,11 @@ export async function createStockEntryHandler(req, res, next) {
     await validateWarehouseAndProduct(warehouse_id, product_id);
 
     const referenceType = req.body.reference_type?.trim();
+    const supplier_id = await resolveEntrySupplierId(req.body.supplier_id);
     const result = await performStockEntry({
       warehouse_id,
       movement_date,
+      supplier_id,
       product_id,
       quantity,
       quantity_unit,
@@ -249,7 +268,8 @@ export async function createStockEntriesHandler(req, res, next) {
     if (!await getWarehouseById(warehouse_id)) {
       return res.status(404).json({ success: false, message: "Dépôt introuvable." });
     }
-    const results = await performStockEntries(entries);
+    const supplier_id = await resolveEntrySupplierId(req.body.supplier_id);
+    const results = await performStockEntries(entries.map((entry) => ({ ...entry, supplier_id })));
     for (const result of results) {
       result.accounting = await postEntryAccounting(result.movement, reference_type, req.body);
     }
@@ -870,7 +890,8 @@ export async function getStockMovementsHandler(req, res, next) {
     const productId = req.query.product_id
       ? Number(req.query.product_id)
       : null;
-    const limit = req.query.limit ? Number(req.query.limit) : (startDate || endDate ? null : 100);
+    const supplierId = parseOptionalSupplierId(req.query.supplier_id);
+    const limit = req.query.limit ? Number(req.query.limit) : (startDate || endDate || supplierId ? null : 100);
 
     if (warehouseId !== null && !isPositiveInteger(warehouseId)) {
       return res.status(400).json({
@@ -898,6 +919,7 @@ export async function getStockMovementsHandler(req, res, next) {
       endDate,
       warehouseId,
       productId,
+      supplierId,
       limit
     });
 

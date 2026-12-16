@@ -880,7 +880,7 @@ export async function autoPostStockPurchaseEntry({
   }
 
   const supplierAccount = await resolveSupplierPayableAccount(
-    null,
+    stockMovement.supplier_id || null,
     accounting
   );
   const inventoryAccount = await resolveInventoryAccount(accounting);
@@ -909,7 +909,7 @@ export async function autoPostStockPurchaseEntry({
         debit: amount,
         credit: 0,
         partner_type: "supplier",
-        partner_id: null
+        partner_id: stockMovement.supplier_id || null
       },
       {
         account_id: supplierAccount.id,
@@ -917,7 +917,7 @@ export async function autoPostStockPurchaseEntry({
         debit: 0,
         credit: amount,
         partner_type: "supplier",
-        partner_id: null
+        partner_id: stockMovement.supplier_id || null
       }
     ]
   });

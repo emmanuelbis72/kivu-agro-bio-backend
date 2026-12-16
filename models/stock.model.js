@@ -1,4 +1,5 @@
 import { pool } from "../config/db.js";
+import { ensureSuppliersSchema } from "./supplier.model.js";
 import { createProduct as createProductRecord } from "./product.model.js";
 import { queryWithSchemaOrColumnRetry } from "../utils/schemaSelfHealing.util.js";
 import {
@@ -75,6 +76,13 @@ export async function ensureStockSchema(executor = pool) {
     return;
   }
 
+  const supplierTable = await executor.query(
+    "SELECT to_regclass('public.suppliers') IS NOT NULL AS present"
+  );
+  if (!supplierTable.rows[0]?.present) {
+    await ensureSuppliersSchema(executor);
+  }
+
   await executor.query(`
     ALTER TABLE products
     ADD COLUMN IF NOT EXISTS product_role VARCHAR(30) NOT NULL DEFAULT 'finished_product';
@@ -114,6 +122,14 @@ export async function ensureStockSchema(executor = pool) {
   await executor.query(`
     ALTER TABLE stock_movements
     ADD COLUMN IF NOT EXISTS movement_date DATE;
+  `);
+  await executor.query(`
+    ALTER TABLE stock_movements
+    ADD COLUMN IF NOT EXISTS supplier_id INTEGER REFERENCES suppliers(id) ON DELETE RESTRICT;
+  `);
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS idx_stock_movements_supplier
+    ON stock_movements(supplier_id) WHERE supplier_id IS NOT NULL;
   `);
   await executor.query(`
     ALTER TABLE stock_movements
@@ -376,10 +392,11 @@ async function createStockMovement(client, data) {
       reference_id,
       notes,
       created_by,
-      movement_date
+      movement_date,
+      supplier_id
     )
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-      COALESCE($14::date, (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Lubumbashi')::date))
+      COALESCE($14::date, (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Lubumbashi')::date), $15)
     RETURNING *;
     `,
     [
@@ -396,7 +413,8 @@ async function createStockMovement(client, data) {
       data.reference_id || null,
       data.notes || null,
       data.created_by || null,
-      data.movement_date || null
+      data.movement_date || null,
+      data.supplier_id || null
     ]
   );
 
@@ -475,7 +493,7 @@ export async function getAllStockSummary() {
   return result.rows;
 }
 
-export async function getStockMovements({ warehouseId, productId, startDate, endDate, limit = 100 }) {
+export async function getStockMovements({ warehouseId, productId, supplierId, startDate, endDate, limit = 100 }) {
   const conditions = [];
   const values = [];
   let index = 1;
@@ -488,6 +506,11 @@ export async function getStockMovements({ warehouseId, productId, startDate, end
   if (productId) {
     conditions.push(`sm.product_id = $${index++}`);
     values.push(productId);
+  }
+
+  if (supplierId) {
+    conditions.push(`sm.supplier_id = $${index++}`);
+    values.push(supplierId);
   }
 
   if (startDate) {
@@ -507,6 +530,7 @@ export async function getStockMovements({ warehouseId, productId, startDate, end
   const query = `
     SELECT
       sm.*,
+      s.business_name AS supplier_name,
       ${EFFECTIVE_MOVEMENT_DATE}::text AS effective_date,
       p.name AS product_name,
       p.sku,
@@ -516,6 +540,7 @@ export async function getStockMovements({ warehouseId, productId, startDate, end
       w.name AS warehouse_name,
       w.city AS warehouse_city
     FROM stock_movements sm
+    LEFT JOIN suppliers s ON s.id = sm.supplier_id
     INNER JOIN products p ON p.id = sm.product_id
     INNER JOIN warehouses w ON w.id = sm.warehouse_id
     ${whereClause}
@@ -689,6 +714,7 @@ export async function performStockEntry(data) {
       warehouse_id: data.warehouse_id,
       movement_type: data.movement_type || "IN",
       movement_date: data.movement_date,
+      supplier_id: data.supplier_id,
       quantity: movementQuantity,
       stock_form: stockItem.stock_form,
       package_size: stockItem.package_size,
@@ -828,6 +854,7 @@ export async function performStockExit(data) {
       warehouse_id: data.warehouse_id,
       movement_type: data.movement_type || "OUT",
       movement_date: data.movement_date,
+      supplier_id: data.supplier_id,
       quantity: movementQuantity,
       stock_form: stockItem.stock_form,
       package_size: stockItem.package_size,

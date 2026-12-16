@@ -65,6 +65,7 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     await db.exec("SET search_path TO public;");
     await ensureStockSchema();
     await db.exec(`
+      INSERT INTO suppliers(id, business_name) VALUES (1, 'Fournisseur test');
       INSERT INTO warehouses(id, name, city) VALUES (1, 'Source', 'Kinshasa'), (2, 'Destination', 'Kinshasa');
       INSERT INTO customers(id, business_name, warehouse_id) VALUES (1, 'Client test', 2);
       INSERT INTO products(id, name, sku, product_role, stock_unit, pack_size, pack_unit) VALUES
@@ -138,7 +139,7 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     await deleteInvoiceById(packageSale.id);
     assert.equal(await quantity(2, 2, "package"), 4);
 
-    async function addEntry(items) {
+    async function addEntry(items, details = {}) {
       const response = {
         status(code) {
           this.code = code;
@@ -149,7 +150,7 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
         }
       };
       await createStockEntriesHandler({
-        body: { warehouse_id: 2, movement_date: "2026-10-01", reference_type: "supply", notes: "BL-024", items }
+        body: { warehouse_id: 2, movement_date: "2026-10-01", reference_type: "supply", notes: "BL-024", items, ...details }
       }, response, (error) => { throw error; });
       return response;
     }
@@ -167,7 +168,10 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
       /Ligne 2.*Conversion impossible/
     );
     assert.equal(await quantity(2, 1), 2.5);
-    const saved = await addEntry([packageLine, bulkLine]);
+    await assert.rejects(addEntry([bulkLine], { supplier_id: 1234 }), /Fournisseur introuvable/);
+    assert.equal(await quantity(2, 1), 2.5);
+
+    const saved = await addEntry([packageLine, bulkLine], { supplier_id: 1 });
     assert.equal(saved.code, 201);
     assert.deepEqual(saved.body.data.items.map(({ movement }) => [
       movement.product_id, movement.reference_type, movement.notes
@@ -177,6 +181,14 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     const historical = await getStockMovements({ startDate: "2026-10-01", endDate: "2026-10-01" });
     assert.equal(historical.length, 2);
     assert.ok(historical.every((row) => row.effective_date === "2026-10-01"));
+    assert.ok(historical.every((row) => row.supplier_name === "Fournisseur test"));
+
+    const openingStock = await addEntry([bulkLine], { reference_type: "initial_stock" });
+    assert.equal(openingStock.code, 201);
+    assert.equal(openingStock.body.data.items[0].movement.supplier_id, null);
+    const supplierMovements = await getStockMovements({ supplierId: 1 });
+    assert.equal(supplierMovements.length, 2);
+    assert.ok(supplierMovements.every((row) => row.supplier_id === 1));
   } finally {
     await db.close();
   }
