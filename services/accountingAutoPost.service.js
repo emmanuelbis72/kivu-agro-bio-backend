@@ -894,7 +894,7 @@ export async function autoPostStockPurchaseEntry({
   }
 
   const result = await createAndPostEntry({
-    entry_date: stockMovement.created_at || new Date(),
+    entry_date: stockMovement.movement_date || stockMovement.created_at || new Date(),
     journal_code: "AF",
     description: `Achat lie au mouvement de stock ${stockMovement.id}`,
     reference_type: "stock_movement",

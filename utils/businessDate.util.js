@@ -44,3 +44,14 @@ export function normalizeBusinessDate(
 
   return { value: normalized };
 }
+
+export function parseBusinessPeriod(query = {}) {
+  const start = normalizeBusinessDate(query.start_date, "Date de début");
+  const end = normalizeBusinessDate(query.end_date, "Date de fin");
+  const error = start.error || end.error ||
+    (start.value && end.value && start.value > end.value
+      ? "La date de fin doit être postérieure ou égale à la date de début."
+      : null);
+  if (error) throw Object.assign(new Error(error), { statusCode: 400 });
+  return { startDate: start.value, endDate: end.value };
+}

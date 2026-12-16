@@ -522,9 +522,10 @@ async function reverseInvoiceStock(client, invoice, reason = "Correction facture
         reference_type,
         reference_id,
         notes,
-        created_by
+        created_by,
+        movement_date
       )
-      VALUES ($1,$2,'IN',$3,COALESCE($4, 'bulk'),$5,$6,0,'invoice',$7,$8,$9);
+      VALUES ($1,$2,'IN',$3,COALESCE($4, 'bulk'),$5,$6,0,'invoice',$7,$8,$9,$10);
       `,
       [
         item.product_id,
@@ -535,7 +536,8 @@ async function reverseInvoiceStock(client, invoice, reason = "Correction facture
         item.package_unit,
         invoice.id,
         `${reason} ${invoice.invoice_number}`,
-        invoice.created_by || null
+        invoice.created_by || null,
+        invoice.invoice_date
       ]
     );
   }

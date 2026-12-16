@@ -340,6 +340,11 @@ function drawPdfTableRow(doc, columns, values, y, options = {}) {
 
 function drawPdfTable(doc, title, columns, rows, startY, options = {}) {
   let currentY = startY;
+  const firstRowHeight = rows.length ? computePdfRowHeight(doc, columns, rows[0]) : 0;
+  if (currentY + (title ? 18 : 0) + 24 + firstRowHeight > doc.page.height - 55) {
+    doc.addPage();
+    currentY = 42;
+  }
 
   if (title) {
     doc.font("Helvetica-Bold").fontSize(11).fillColor("#111827");
@@ -994,6 +999,18 @@ export async function createCashForecastXlsxBuffer(forecast, options = {}) {
 }
 
 function buildStatementSummaryItems(statement, type) {
+  if (type === "supplier" && statement.period_summary) {
+    const summary = statement.period_summary;
+    return [
+      ["Achats facturés", summary.total_purchased],
+      ["Règlements", summary.total_paid],
+      ["Dépenses directes", summary.total_direct_expenses],
+      ["Total décaissé", summary.total_cash_out],
+      ["Solde d’ouverture", summary.opening_balance],
+      ["Solde de clôture", summary.closing_balance]
+    ].map(([label, amount]) => ({ label, value: formatMoney(amount), rawValue: amount, type: "money" }));
+  }
+
   if (type === "supplier") {
     return [
       {
@@ -1086,6 +1103,11 @@ async function createAccountStatementPdfBuffer(statement, options = {}) {
           }`
     ];
 
+    if (isSupplier && statement.period) {
+      const { start_date, end_date } = statement.period;
+      metaLines.push(`Période ${start_date ? formatDate(start_date) : "depuis l’origine"} à ${end_date ? formatDate(end_date) : "la dernière opération"}`);
+    }
+
     let currentY = drawPdfMetaLines(
       doc,
       metaLines,
@@ -1106,8 +1128,8 @@ async function createAccountStatementPdfBuffer(statement, options = {}) {
       { header: "Type", width: 85, align: "left" },
       { header: "Piece", width: 100, align: "left" },
       { header: "Libelle", width: 240, align: "left" },
-      { header: "Debit", width: 90, align: "right" },
-      { header: "Credit", width: 90, align: "right" },
+      { header: isSupplier ? "Facture" : "Debit", width: 90, align: "right" },
+      { header: isSupplier ? "Règlement" : "Credit", width: 90, align: "right" },
       { header: "Solde", width: 90, align: "right" }
     ];
 
@@ -1126,6 +1148,30 @@ async function createAccountStatementPdfBuffer(statement, options = {}) {
       ]),
       currentY
     );
+
+    if (isSupplier && statement.expenses?.length) {
+      currentY = drawPdfTable(doc, "Dépenses directes", [
+        { header: "Date", width: 80 },
+        { header: "Catégorie", width: 110 },
+        { header: "Description", width: 320 },
+        { header: "Pièce", width: 130 },
+        { header: "Montant", width: 120, align: "right" }
+      ], statement.expenses.map((expense) => [
+        formatDate(expense.expense_date), expense.category, expense.description,
+        expense.reference || "-", formatMoney(expense.amount)
+      ]), currentY + 12);
+    }
+
+    if (isSupplier && statement.purchases?.length) {
+      drawPdfTable(doc, "Achats par article — montants des lignes", [
+        { header: "Article", width: 330 },
+        { header: "SKU", width: 170 },
+        { header: "Factures", width: 120, align: "right" },
+        { header: "Montant", width: 140, align: "right" }
+      ], statement.purchases.map((purchase) => [
+        purchase.product_name, purchase.sku, String(purchase.invoice_count), formatMoney(purchase.amount)
+      ]), currentY + 12);
+    }
 
     doc.end();
   });

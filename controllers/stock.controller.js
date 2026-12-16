@@ -1,3 +1,4 @@
+import { normalizeBusinessDate, parseBusinessPeriod } from "../utils/businessDate.util.js";
 import { getProductById, getProductBySku } from "../models/product.model.js";
 import { getWarehouseById } from "../models/warehouse.model.js";
 import {
@@ -99,6 +100,9 @@ async function validateWarehouseAndProduct(warehouseId, productId) {
 
 export async function createStockEntryHandler(req, res, next) {
   try {
+    const { value: movement_date, error: dateError } = normalizeBusinessDate(req.body.movement_date, "Date du mouvement");
+    if (dateError) return res.status(400).json({ success: false, message: dateError });
+
     const warehouse_id = Number(req.body.warehouse_id);
     const product_id = Number(req.body.product_id);
     const quantity = Number(req.body.quantity);
@@ -145,6 +149,7 @@ export async function createStockEntryHandler(req, res, next) {
     const referenceType = req.body.reference_type?.trim();
     const result = await performStockEntry({
       warehouse_id,
+      movement_date,
       product_id,
       quantity,
       quantity_unit,
@@ -187,6 +192,9 @@ async function postEntryAccounting(movement, referenceType, body) {
 
 export async function createStockEntriesHandler(req, res, next) {
   try {
+    const { value: movement_date, error: dateError } = normalizeBusinessDate(req.body.movement_date, "Date du mouvement");
+    if (dateError) return res.status(400).json({ success: false, message: dateError });
+
     const { items } = req.body;
     const warehouse_id = Number(req.body.warehouse_id);
     const reference_type = String(req.body.reference_type || "manual").trim();
@@ -223,6 +231,7 @@ export async function createStockEntriesHandler(req, res, next) {
 
       entries.push({
         warehouse_id,
+        movement_date,
         product_id,
         quantity,
         quantity_unit,
@@ -257,6 +266,9 @@ export async function createStockEntriesHandler(req, res, next) {
 
 export async function createStockExitHandler(req, res, next) {
   try {
+    const { value: movement_date, error: dateError } = normalizeBusinessDate(req.body.movement_date, "Date du mouvement");
+    if (dateError) return res.status(400).json({ success: false, message: dateError });
+
     const warehouse_id = Number(req.body.warehouse_id);
     const product_id = Number(req.body.product_id);
     const quantity = Number(req.body.quantity);
@@ -301,6 +313,7 @@ export async function createStockExitHandler(req, res, next) {
 
     const result = await performStockExit({
       warehouse_id,
+      movement_date,
       product_id,
       quantity,
       ...variant,
@@ -850,13 +863,14 @@ export async function getAllStockSummaryHandler(req, res, next) {
 
 export async function getStockMovementsHandler(req, res, next) {
   try {
+    const { startDate, endDate } = parseBusinessPeriod(req.query);
     const warehouseId = req.query.warehouse_id
       ? Number(req.query.warehouse_id)
       : null;
     const productId = req.query.product_id
       ? Number(req.query.product_id)
       : null;
-    const limit = req.query.limit ? Number(req.query.limit) : 100;
+    const limit = req.query.limit ? Number(req.query.limit) : (startDate || endDate ? null : 100);
 
     if (warehouseId !== null && !isPositiveInteger(warehouseId)) {
       return res.status(400).json({
@@ -872,7 +886,7 @@ export async function getStockMovementsHandler(req, res, next) {
       });
     }
 
-    if (!isPositiveInteger(limit)) {
+    if (limit !== null && !isPositiveInteger(limit)) {
       return res.status(400).json({
         success: false,
         message: "Le paramètre 'limit' doit être un entier positif."
@@ -880,6 +894,8 @@ export async function getStockMovementsHandler(req, res, next) {
     }
 
     const movements = await getStockMovements({
+      startDate,
+      endDate,
       warehouseId,
       productId,
       limit

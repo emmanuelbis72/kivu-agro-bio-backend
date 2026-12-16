@@ -1,3 +1,4 @@
+import { parseBusinessPeriod } from "../utils/businessDate.util.js";
 import {
   createSupplier,
   getAllSuppliers,
@@ -174,7 +175,7 @@ export async function getSupplierAccountStatementHandler(req, res, next) {
       });
     }
 
-    const statement = await getSupplierAccountStatement(id);
+    const statement = await getSupplierAccountStatement(id, parseBusinessPeriod(req.query));
 
     if (!statement) {
       return res.status(404).json({
@@ -203,7 +204,7 @@ export async function exportSupplierAccountStatementPdfHandler(req, res, next) {
       });
     }
 
-    const statement = await getSupplierAccountStatement(id);
+    const statement = await getSupplierAccountStatement(id, parseBusinessPeriod(req.query));
 
     if (!statement) {
       return res.status(404).json({

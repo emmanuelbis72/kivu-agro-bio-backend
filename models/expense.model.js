@@ -2,7 +2,7 @@ import { pool } from "../config/db.js";
 import { queryWithSchemaOrColumnRetry } from "../utils/schemaSelfHealing.util.js";
 import { ensureSuppliersSchema } from "./supplier.model.js";
 
-async function ensureExpensesArchiveSchema(executor = pool) {
+export async function ensureExpensesArchiveSchema(executor = pool) {
   await executor.query(`
     ALTER TABLE expenses
       ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ,

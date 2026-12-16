@@ -16,6 +16,7 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     ensureStockSchema,
     performStockEntry,
     performStockTransfer,
+    getStockMovements,
     performBulkToPackageTransform,
     getStockInvoiceBulkReconciliation
   } = await import("../models/stock.model.js");
@@ -87,6 +88,9 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     ]));
     assert.equal(await quantity(2, 1), 0.8);
     assert.equal(await quantity(2, 3), 1.625);
+    const invoiceMovements = await getStockMovements({ warehouseId: 2, startDate: "2026-11-01", endDate: "2026-11-01" });
+    assert.equal(invoiceMovements.filter((row) => row.reference_type === "invoice_consumption").length, 3);
+    assert.ok(invoiceMovements.every((row) => row.effective_date === "2026-11-01"));
 
     const reconciliation = await getStockInvoiceBulkReconciliation({ warehouseId: 2 });
     const oil = reconciliation.rows.find((row) => row.product_id === 3);
@@ -145,7 +149,7 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
         }
       };
       await createStockEntriesHandler({
-        body: { warehouse_id: 2, reference_type: "supply", notes: "BL-024", items }
+        body: { warehouse_id: 2, movement_date: "2026-10-01", reference_type: "supply", notes: "BL-024", items }
       }, response, (error) => { throw error; });
       return response;
     }
@@ -170,6 +174,9 @@ test("bulk and package stock follow invoices and transfers by warehouse", {
     ]), [[2, "supply", "BL-024"], [1, "supply", "BL-024"]]);
     assert.equal(await quantity(2, 1), 4.5);
     assert.equal(await quantity(2, 2, "package"), 10);
+    const historical = await getStockMovements({ startDate: "2026-10-01", endDate: "2026-10-01" });
+    assert.equal(historical.length, 2);
+    assert.ok(historical.every((row) => row.effective_date === "2026-10-01"));
   } finally {
     await db.close();
   }

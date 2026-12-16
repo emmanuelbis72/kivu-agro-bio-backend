@@ -4,6 +4,7 @@ import {
   performStockEntry,
   performStockExit
 } from "./stock.model.js";
+import { ensureExpensesArchiveSchema } from "./expense.model.js";
 import { ensureSuppliersSchema } from "./supplier.model.js";
 import { queryWithSchemaOrColumnRetry } from "../utils/schemaSelfHealing.util.js";
 
@@ -360,6 +361,7 @@ async function reversePurchaseInvoiceStock(client, purchaseInvoice, reason) {
   for (const item of itemsResult.rows) {
     await performStockExit({
       warehouse_id: purchaseInvoice.warehouse_id,
+      movement_date: purchaseInvoice.invoice_date,
       product_id: item.product_id,
       quantity: item.quantity,
       quantity_unit: item.quantity_unit || undefined,
@@ -465,6 +467,7 @@ export async function createPurchaseInvoiceWithItems(data) {
     for (const item of data.items) {
       const entryResult = await performStockEntry({
         warehouse_id: data.warehouse_id,
+        movement_date: data.invoice_date,
         product_id: item.product_id,
         quantity: item.quantity,
         quantity_unit: item.quantity_unit || undefined,
@@ -606,6 +609,7 @@ export async function updatePurchaseInvoiceWithItems(id, data) {
     for (const item of data.items) {
       const entryResult = await performStockEntry({
         warehouse_id: data.warehouse_id,
+        movement_date: data.invoice_date,
         product_id: item.product_id,
         quantity: item.quantity,
         quantity_unit: item.quantity_unit || undefined,
@@ -837,8 +841,9 @@ export async function getSupplierPaymentById(id) {
   return result.rows[0] || null;
 }
 
-export async function getSupplierAccountStatement(supplierId) {
+export async function getSupplierAccountStatement(supplierId, { startDate = null, endDate = null } = {}) {
   await ensurePurchaseInvoicesSchema(pool);
+  await ensureExpensesArchiveSchema(pool);
   const supplierResult = await queryWithSchemaOrColumnRetry({
     executor: (sql, values = []) => pool.query(sql, values),
     ensureSchema: () => ensurePurchaseInvoicesSchema(pool),
@@ -861,7 +866,7 @@ export async function getSupplierAccountStatement(supplierId) {
     return null;
   }
 
-  const [summaryResult, invoicesResult, paymentsResult] = await Promise.all([
+  const [summaryResult, invoicesResult, paymentsResult, expensesResult, purchasesResult] = await Promise.all([
     pool.query(
       `
       WITH invoice_totals AS (
@@ -892,7 +897,7 @@ export async function getSupplierAccountStatement(supplierId) {
           ) AS overdue_balance
         FROM purchase_invoices
         WHERE supplier_id = $1
-          AND COALESCE(status, 'issued') <> 'cancelled'
+          AND COALESCE(status, 'issued') IN ('issued', 'partial', 'paid')
       ),
       payment_totals AS (
         SELECT
@@ -923,7 +928,7 @@ export async function getSupplierAccountStatement(supplierId) {
       SELECT
         pi.id,
         pi.purchase_invoice_number,
-        pi.invoice_date,
+        pi.invoice_date::text,
         pi.due_date,
         pi.status,
         pi.total_amount,
@@ -939,7 +944,7 @@ export async function getSupplierAccountStatement(supplierId) {
       FROM purchase_invoices pi
       LEFT JOIN warehouses w ON w.id = pi.warehouse_id
       WHERE pi.supplier_id = $1
-        AND COALESCE(pi.status, 'issued') <> 'cancelled'
+        AND COALESCE(pi.status, 'issued') IN ('issued', 'partial', 'paid')
       ORDER BY pi.invoice_date DESC, pi.created_at DESC, pi.id DESC;
       `,
       [supplierId]
@@ -950,7 +955,7 @@ export async function getSupplierAccountStatement(supplierId) {
         sp.id,
         sp.purchase_invoice_id,
         pi.purchase_invoice_number,
-        sp.payment_date,
+        sp.payment_date::text,
         sp.amount,
         sp.payment_method,
         sp.reference,
@@ -965,6 +970,31 @@ export async function getSupplierAccountStatement(supplierId) {
       ORDER BY sp.payment_date DESC, sp.created_at DESC, sp.id DESC;
       `,
       [supplierId]
+    ),
+    pool.query(
+      `SELECT id, expense_date::text, category, description, amount, payment_method, reference
+      FROM expenses
+      WHERE supplier_id = $1 AND archived_at IS NULL
+        AND ($2::date IS NULL OR expense_date >= $2)
+        AND ($3::date IS NULL OR expense_date <= $3)
+      ORDER BY expense_date ASC, id ASC`,
+      [supplierId, startDate, endDate]
+    ),
+    pool.query(
+      `SELECT p.id, p.name AS product_name, p.sku,
+        COUNT(DISTINCT pi.id)::int AS invoice_count,
+        COUNT(*)::int AS line_count,
+        SUM(pii.line_total) AS amount
+      FROM purchase_invoice_items pii
+      JOIN products p ON p.id = pii.product_id
+      JOIN purchase_invoices pi ON pi.id = pii.purchase_invoice_id
+      WHERE pi.supplier_id = $1
+        AND COALESCE(pi.status, 'issued') IN ('issued', 'partial', 'paid')
+        AND ($2::date IS NULL OR pi.invoice_date >= $2)
+        AND ($3::date IS NULL OR pi.invoice_date <= $3)
+      GROUP BY p.id, p.name, p.sku
+      ORDER BY amount DESC, p.name, p.id`,
+      [supplierId, startDate, endDate]
     )
   ]);
 
@@ -1048,18 +1078,28 @@ export async function getSupplierAccountStatement(supplierId) {
     return left.movement_id - right.movement_id;
   });
 
+  const expenses = expensesResult.rows.map((row) => ({ ...row, amount: roundAmount(row.amount) }));
+  const purchases = purchasesResult.rows.map((row) => ({ ...row, amount: roundAmount(row.amount) }));
+  const inPeriod = (date) => (!startDate || date >= startDate) && (!endDate || date <= endDate);
+  const periodInvoices = invoices.filter((invoice) => inPeriod(invoice.invoice_date));
+  const periodPayments = payments.filter((payment) => inPeriod(payment.payment_date));
+  const sum = (rows, key) => roundAmount(rows.reduce((total, row) => total + Number(row[key] || 0), 0));
+
+  let openingBalance = 0;
   let runningBalance = 0;
+  const movements = [];
+  for (const { sort_rank, ...movement } of orderedMovements) {
+    if (endDate && movement.movement_date > endDate) break;
+    runningBalance = roundAmount(runningBalance + movement.debit - movement.credit);
+    if (startDate && movement.movement_date < startDate) {
+      openingBalance = runningBalance;
+    } else {
+      movements.push({ ...movement, running_balance: runningBalance });
+    }
+  }
 
-  const movements = orderedMovements.map(({ sort_rank, ...movement }) => {
-    runningBalance = roundAmount(
-      runningBalance + Number(movement.debit || 0) - Number(movement.credit || 0)
-    );
-
-    return {
-      ...movement,
-      running_balance: runningBalance
-    };
-  });
+  const paid = sum(periodPayments, "amount");
+  const directExpenses = sum(expenses, "amount");
 
   return {
     supplier: {
@@ -1078,8 +1118,19 @@ export async function getSupplierAccountStatement(supplierId) {
       balance_due: roundAmount(summaryRow.balance_due),
       overdue_balance: roundAmount(summaryRow.overdue_balance)
     },
-    invoices,
-    payments,
+    period: { start_date: startDate, end_date: endDate },
+    period_summary: {
+      total_purchased: sum(periodInvoices, "total_amount"),
+      total_paid: paid,
+      total_direct_expenses: directExpenses,
+      total_cash_out: roundAmount(paid + directExpenses),
+      opening_balance: openingBalance,
+      closing_balance: runningBalance
+    },
+    invoices: periodInvoices,
+    payments: periodPayments,
+    expenses,
+    purchases,
     movements
   };
 }

@@ -10,6 +10,8 @@ import {
   normalizeStockUnit
 } from "../utils/stockUnit.util.js";
 
+const EFFECTIVE_MOVEMENT_DATE = "COALESCE(sm.movement_date, sm.created_at::date)";
+
 const STOCK_FORMS = {
   BULK: "bulk",
   PACKAGE: "package"
@@ -108,6 +110,10 @@ export async function ensureStockSchema(executor = pool) {
   await executor.query(`
     ALTER TABLE stock_movements
     ADD COLUMN IF NOT EXISTS quantity_unit VARCHAR(20);
+  `);
+  await executor.query(`
+    ALTER TABLE stock_movements
+    ADD COLUMN IF NOT EXISTS movement_date DATE;
   `);
   await executor.query(`
     ALTER TABLE stock_movements
@@ -369,9 +375,11 @@ async function createStockMovement(client, data) {
       reference_type,
       reference_id,
       notes,
-      created_by
+      created_by,
+      movement_date
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+      COALESCE($14::date, (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Lubumbashi')::date))
     RETURNING *;
     `,
     [
@@ -387,7 +395,8 @@ async function createStockMovement(client, data) {
       data.reference_type || null,
       data.reference_id || null,
       data.notes || null,
-      data.created_by || null
+      data.created_by || null,
+      data.movement_date || null
     ]
   );
 
@@ -466,7 +475,7 @@ export async function getAllStockSummary() {
   return result.rows;
 }
 
-export async function getStockMovements({ warehouseId, productId, limit = 100 }) {
+export async function getStockMovements({ warehouseId, productId, startDate, endDate, limit = 100 }) {
   const conditions = [];
   const values = [];
   let index = 1;
@@ -481,6 +490,15 @@ export async function getStockMovements({ warehouseId, productId, limit = 100 })
     values.push(productId);
   }
 
+  if (startDate) {
+    conditions.push(`${EFFECTIVE_MOVEMENT_DATE} >= $${index++}`);
+    values.push(startDate);
+  }
+  if (endDate) {
+    conditions.push(`${EFFECTIVE_MOVEMENT_DATE} <= $${index++}`);
+    values.push(endDate);
+  }
+
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
@@ -489,6 +507,7 @@ export async function getStockMovements({ warehouseId, productId, limit = 100 })
   const query = `
     SELECT
       sm.*,
+      ${EFFECTIVE_MOVEMENT_DATE}::text AS effective_date,
       p.name AS product_name,
       p.sku,
       p.product_role,
@@ -500,7 +519,7 @@ export async function getStockMovements({ warehouseId, productId, limit = 100 })
     INNER JOIN products p ON p.id = sm.product_id
     INNER JOIN warehouses w ON w.id = sm.warehouse_id
     ${whereClause}
-    ORDER BY sm.created_at DESC
+    ORDER BY ${EFFECTIVE_MOVEMENT_DATE} DESC, sm.id DESC
     LIMIT $${index};
     `;
 
@@ -669,6 +688,7 @@ export async function performStockEntry(data) {
       product_id: data.product_id,
       warehouse_id: data.warehouse_id,
       movement_type: data.movement_type || "IN",
+      movement_date: data.movement_date,
       quantity: movementQuantity,
       stock_form: stockItem.stock_form,
       package_size: stockItem.package_size,
@@ -807,6 +827,7 @@ export async function performStockExit(data) {
       product_id: data.product_id,
       warehouse_id: data.warehouse_id,
       movement_type: data.movement_type || "OUT",
+      movement_date: data.movement_date,
       quantity: movementQuantity,
       stock_form: stockItem.stock_form,
       package_size: stockItem.package_size,
@@ -932,6 +953,7 @@ export async function consumeStockForInvoiceItem({
       package_size,
       package_unit,
       unit_cost: costPerPackage,
+      movement_date: invoice.invoice_date,
       reference_type: "invoice_consumption",
       reference_id: invoice.id,
       created_by,
@@ -1044,6 +1066,7 @@ export async function consumeStockForInvoiceItem({
       stock_form: STOCK_FORMS.BULK,
       movement_type: "PRODUCTION_CONSUME",
       unit_cost: Number(componentProduct.cost_price || 0),
+      movement_date: invoice.invoice_date,
       reference_type: "invoice_consumption",
       reference_id: invoice.id,
       notes: `Consommation de ${componentProduct.name} pour la facture ${invoice.invoice_number}`,
@@ -1097,12 +1120,13 @@ export async function reverseInvoiceStockConsumptions({
   }
   const result = await client.query(
     `
-    SELECT *
-    FROM invoice_stock_consumptions
-    WHERE invoice_id = $1
-      AND reversed_at IS NULL
-    ORDER BY id ASC
-    FOR UPDATE;
+    SELECT isc.*, sm.movement_date AS original_movement_date
+    FROM invoice_stock_consumptions isc
+    LEFT JOIN stock_movements sm ON sm.id = isc.movement_id
+    WHERE isc.invoice_id = $1
+      AND isc.reversed_at IS NULL
+    ORDER BY isc.id ASC
+    FOR UPDATE OF isc;
     `,
     [invoice.id]
   );
@@ -1116,6 +1140,7 @@ export async function reverseInvoiceStockConsumptions({
       stock_form: consumption.stock_form,
       package_size: consumption.package_size,
       package_unit: consumption.package_unit,
+      movement_date: consumption.original_movement_date || invoice.invoice_date,
       reference_type: "invoice_consumption_reversal",
       reference_id: invoice.id,
       notes: `${reason} ${invoice.invoice_number}`,
@@ -1156,12 +1181,12 @@ export async function getBulkStockFlowComparison(filters = {}) {
 
   if (filters.startDate) {
     values.push(filters.startDate);
-    conditions.push(`sm.created_at::date >= $${values.length}`);
+    conditions.push(`${EFFECTIVE_MOVEMENT_DATE} >= $${values.length}`);
   }
 
   if (filters.endDate) {
     values.push(filters.endDate);
-    conditions.push(`sm.created_at::date <= $${values.length}`);
+    conditions.push(`${EFFECTIVE_MOVEMENT_DATE} <= $${values.length}`);
   }
 
   const query = `
@@ -1393,12 +1418,12 @@ export async function getStockInvoiceBulkReconciliation(filters = {}) {
 
   if (filters.startDate) {
     movementValues.push(filters.startDate);
-    movementConditions.push(`sm.created_at::date >= $${movementValues.length}`);
+    movementConditions.push(`${EFFECTIVE_MOVEMENT_DATE} >= $${movementValues.length}`);
   }
 
   if (filters.endDate) {
     movementValues.push(filters.endDate);
-    movementConditions.push(`sm.created_at::date <= $${movementValues.length}`);
+    movementConditions.push(`${EFFECTIVE_MOVEMENT_DATE} <= $${movementValues.length}`);
   }
 
   const [
@@ -2135,6 +2160,7 @@ export async function performStockTransfer(data) {
         product_id: item.product_id,
         warehouse_id: data.source_warehouse_id,
         movement_type: "TRANSFER_OUT",
+        movement_date: data.transfer_date,
         quantity: transferQuantity,
         quantity_unit: quantityUnit,
         stock_form: sourceStock.stock_form,
@@ -2153,6 +2179,7 @@ export async function performStockTransfer(data) {
         product_id: item.product_id,
         warehouse_id: data.destination_warehouse_id,
         movement_type: "TRANSFER_IN",
+        movement_date: data.transfer_date,
         quantity: transferQuantity,
         quantity_unit: quantityUnit,
         stock_form: destinationStock.stock_form,

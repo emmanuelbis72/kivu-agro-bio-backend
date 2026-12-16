@@ -467,6 +467,9 @@ async function ensureDashboardSchema(executor = pool) {
     ALTER TABLE stock_movements
     ADD COLUMN IF NOT EXISTS package_unit VARCHAR(20);
   `);
+  await executor.query(`
+    ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS movement_date DATE;
+  `);
 }
 
 function buildStockMovementFilters(filters = {}, alias = "sm") {
@@ -490,12 +493,12 @@ function buildStockMovementFilters(filters = {}, alias = "sm") {
 
   if (filters.startDate) {
     values.push(filters.startDate);
-    conditions.push(`${alias}.created_at::date >= $${values.length}`);
+    conditions.push(`COALESCE(${alias}.movement_date, ${alias}.created_at::date) >= $${values.length}`);
   }
 
   if (filters.endDate) {
     values.push(filters.endDate);
-    conditions.push(`${alias}.created_at::date <= $${values.length}`);
+    conditions.push(`COALESCE(${alias}.movement_date, ${alias}.created_at::date) <= $${values.length}`);
   }
 
   return {
@@ -4298,8 +4301,8 @@ export async function getStockVariationOverview(filters = {}) {
       COUNT(*)::int AS total_movements,
       COUNT(DISTINCT sm.product_id)::int AS total_products,
       COUNT(DISTINCT sm.warehouse_id)::int AS total_warehouses,
-      MIN(sm.created_at) AS first_movement_at,
-      MAX(sm.created_at) AS last_movement_at,
+      MIN(COALESCE(sm.movement_date, sm.created_at::date)) AS first_movement_at,
+      MAX(COALESCE(sm.movement_date, sm.created_at::date)) AS last_movement_at,
       COALESCE(SUM(CASE
         WHEN sm.movement_type IN ('IN', 'TRANSFER_IN', 'PRODUCTION_OUTPUT', 'TRANSFORM_IN', 'MIXTURE_IN')
           THEN sm.quantity
@@ -4443,8 +4446,8 @@ export async function getStockVariationTimeline(
 ) {
   const periodExpression =
     granularity === "month"
-      ? `TO_CHAR(sm.created_at, 'YYYY-MM')`
-      : `TO_CHAR(sm.created_at, 'YYYY-MM-DD')`;
+      ? `TO_CHAR(COALESCE(sm.movement_date, sm.created_at::date), 'YYYY-MM')`
+      : `TO_CHAR(COALESCE(sm.movement_date, sm.created_at::date), 'YYYY-MM-DD')`;
 
   const { whereClause, values } = buildStockMovementFilters(filters);
 
@@ -4501,6 +4504,7 @@ export async function getRecentStockVariationMovements(filters = {}, limit = 20)
       sm.reference_id,
       sm.notes,
       sm.created_at,
+      COALESCE(sm.movement_date, sm.created_at::date)::text AS movement_date,
       p.name AS product_name,
       p.sku,
       p.unit,
@@ -4510,7 +4514,7 @@ export async function getRecentStockVariationMovements(filters = {}, limit = 20)
     INNER JOIN products p ON p.id = sm.product_id
     INNER JOIN warehouses w ON w.id = sm.warehouse_id
     ${whereClause}
-    ORDER BY sm.created_at DESC, sm.id DESC
+    ORDER BY COALESCE(sm.movement_date, sm.created_at::date) DESC, sm.id DESC
     LIMIT $${values.length};
   `;
 
