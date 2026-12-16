@@ -45,6 +45,21 @@ function normalizePackageMetadata(stockForm, packageSize, packageUnit) {
   };
 }
 
+function validateProductPackage(product, size, unit) {
+  const catalogSize = Number(product.pack_size);
+  const catalogFamily = getStockUnitFamily(product.pack_unit);
+  if (!(catalogSize > 0) || !catalogFamily || catalogFamily === "count") {
+    return;
+  }
+
+  if (catalogFamily !== getStockUnitFamily(unit) ||
+      roundStockQuantity(convertStockQuantity(size, unit, product.pack_unit)) !== catalogSize) {
+    const error = new Error(`Le format du paquet ne correspond pas à l'article ${product.name}.`);
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
 async function getClient(externalClient) {
   if (externalClient) {
     return { client: externalClient, shouldManageTransaction: false };
@@ -113,6 +128,10 @@ export async function ensureStockSchema(executor = pool) {
   await executor.query(`
     ALTER TABLE stock_transfer_items
     ALTER COLUMN quantity TYPE NUMERIC(18,6) USING quantity::NUMERIC;
+  `);
+  await executor.query(`
+    ALTER TABLE IF EXISTS stock_transformation_inputs
+    ALTER COLUMN source_quantity TYPE NUMERIC(18,6);
   `);
   await executor.query(`
     ALTER TABLE product_recipes
@@ -208,7 +227,7 @@ async function getStockItemByVariant(client, warehouseId, productId, variant = {
       AND stock_form = $3
       AND COALESCE(package_size, 0) = COALESCE($4, 0)
       AND COALESCE(package_unit, '') = COALESCE($5, '')
-    LIMIT 1;
+    LIMIT 1 FOR UPDATE;
     `,
     [
       warehouseId,
@@ -234,7 +253,8 @@ async function getStockItemsForProduct(client, warehouseId, productId) {
         ELSE 2
       END,
       COALESCE(package_size, 0) ASC,
-      id ASC;
+      id ASC
+    FOR UPDATE;
     `,
     [warehouseId, productId]
   );
@@ -284,6 +304,7 @@ async function createStockItem(client, warehouseId, productId, quantity = 0, var
       package_unit
     )
     VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT DO NOTHING
     RETURNING *;
     `,
     [
@@ -296,14 +317,15 @@ async function createStockItem(client, warehouseId, productId, quantity = 0, var
     ]
   );
 
-  return result.rows[0];
+  return result.rows[0] || null;
 }
 
 async function ensureStockItem(client, warehouseId, productId, variant = {}) {
   let stockItem = await getStockItemByVariant(client, warehouseId, productId, variant);
 
   if (!stockItem) {
-    stockItem = await createStockItem(client, warehouseId, productId, 0, variant);
+    stockItem = await createStockItem(client, warehouseId, productId, 0, variant)
+      || await getStockItemByVariant(client, warehouseId, productId, variant);
   }
 
   return stockItem;
@@ -563,7 +585,8 @@ export async function getStockTransferById(transferId) {
         p.name AS product_name,
         p.sku,
         p.product_role,
-        p.unit
+        p.unit,
+        p.stock_unit
       FROM stock_transfer_items sti
       INNER JOIN products p ON p.id = sti.product_id
       WHERE sti.transfer_id = $1
@@ -587,6 +610,7 @@ export async function getStockTransferById(transferId) {
 
 async function generateNextTransferNumber(client) {
   const year = new Date().getFullYear();
+  await client.query("SELECT pg_advisory_xact_lock($1, $2)", [53170, year]);
 
   const result = await client.query(
     `
@@ -634,7 +658,7 @@ export async function performStockEntry(data) {
         : "unit";
     const movementQuantity =
       data.quantity_unit && stockItem.stock_form === STOCK_FORMS.BULK
-        ? convertStockQuantity(data.quantity, data.quantity_unit, quantityUnit)
+        ? convertStockMovementQuantity(data.quantity, data.quantity_unit, quantityUnit)
         : Number(data.quantity);
 
     const newQuantity = Number(stockItem.quantity) + movementQuantity;
@@ -674,6 +698,37 @@ export async function performStockEntry(data) {
     if (shouldManageTransaction) {
       client.release();
     }
+  }
+}
+
+export async function performStockEntries(entries) {
+  await ensureStockSchema(pool);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const results = [];
+    const orderedEntries = entries
+      .map((entry, index) => ({ entry, index }))
+      .sort((a, b) => a.entry.product_id - b.entry.product_id ||
+        a.entry.stock_form.localeCompare(b.entry.stock_form) ||
+        (a.entry.package_size || 0) - (b.entry.package_size || 0) ||
+        (a.entry.package_unit || "").localeCompare(b.entry.package_unit || ""));
+
+    for (const { entry, index } of orderedEntries) {
+      try {
+        results[index] = await performStockEntry({ ...entry, client, skip_schema: true });
+      } catch (error) {
+        if (error.statusCode) error.message = `Ligne ${index + 1} — ${error.message}`;
+        throw error;
+      }
+    }
+    await client.query("COMMIT");
+    return results;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
 }
 
@@ -735,7 +790,7 @@ export async function performStockExit(data) {
         : "unit";
     const movementQuantity =
       data.quantity_unit && stockItem.stock_form === STOCK_FORMS.BULK
-        ? convertStockQuantity(data.quantity, data.quantity_unit, quantityUnit)
+        ? convertStockMovementQuantity(data.quantity, data.quantity_unit, quantityUnit)
         : Number(data.quantity);
 
     if (!data.allow_negative && Number(stockItem.quantity) < movementQuantity) {
@@ -786,6 +841,19 @@ export async function performStockExit(data) {
 
 function roundStockQuantity(value) {
   return Math.round(Number(value || 0) * 1000000) / 1000000;
+}
+
+function convertStockMovementQuantity(quantity, fromUnit, toUnit) {
+  try {
+    const converted = roundStockQuantity(convertStockQuantity(quantity, fromUnit, toUnit));
+    if (!Number.isFinite(converted) || converted <= 0) {
+      throw new Error("La quantité est trop petite ou invalide pour cette unité de stock.");
+    }
+    return converted;
+  } catch (error) {
+    error.statusCode = 400;
+    throw error;
+  }
 }
 
 async function recordInvoiceStockConsumption(client, data) {
@@ -845,6 +913,56 @@ export async function consumeStockForInvoiceItem({
     await ensureStockSchema(client);
   }
 
+  const soldQuantity = Number(invoiceItem.quantity);
+  if (invoiceItem.stock_form === STOCK_FORMS.PACKAGE) {
+    const { stock_form, package_size, package_unit } = invoiceItem;
+    validateProductPackage(soldProduct, package_size, package_unit);
+    const packFamily = getStockUnitFamily(soldProduct.pack_unit);
+
+    const stockUnit = normalizeStockUnit(soldProduct.stock_unit || soldProduct.unit);
+    const quantityPerPackage = packFamily && packFamily !== "count" && packFamily === getStockUnitFamily(stockUnit)
+      ? convertStockQuantity(package_size, package_unit, stockUnit)
+      : 1;
+    const costPerPackage = quantityPerPackage * Number(soldProduct.cost_price || 0);
+    const { movement } = await performStockExit({
+      warehouse_id: invoice.warehouse_id,
+      product_id: soldProduct.id,
+      quantity: soldQuantity,
+      stock_form,
+      package_size,
+      package_unit,
+      unit_cost: costPerPackage,
+      reference_type: "invoice_consumption",
+      reference_id: invoice.id,
+      created_by,
+      skip_schema: true,
+      client
+    });
+    const consumption = await recordInvoiceStockConsumption(client, {
+      invoice_id: invoice.id,
+      invoice_item_id: invoiceItem.id,
+      sold_product_id: soldProduct.id,
+      component_product_id: soldProduct.id,
+      warehouse_id: invoice.warehouse_id,
+      consumption_mode: "direct",
+      sold_quantity: soldQuantity,
+      consumed_quantity: movement.quantity,
+      consumed_unit: "unit",
+      stock_form,
+      package_size,
+      package_unit,
+      movement_id: movement.id
+    });
+    return {
+      mode: "direct",
+      stock_form,
+      package_size,
+      package_unit,
+      total_cost: soldQuantity * costPerPackage,
+      consumptions: [consumption]
+    };
+  }
+
   const recipesResult = await client.query(
     `
     SELECT
@@ -859,11 +977,22 @@ export async function consumeStockForInvoiceItem({
     [soldProduct.id]
   );
 
-  const soldQuantity = Number(invoiceItem.quantity || 0);
   const consumptions = [];
   let totalCost = 0;
+  const recipes = recipesResult.rows;
+  const packFamily = getStockUnitFamily(soldProduct.pack_unit);
+  const stockFamily = getStockUnitFamily(soldProduct.stock_unit || soldProduct.unit);
+  const usesOwnBulk = !recipes.length && Number(soldProduct.pack_size) > 0 &&
+    packFamily && packFamily !== "count" && packFamily === stockFamily;
+  if (usesOwnBulk) {
+    recipes.push({
+      component_product_id: soldProduct.id,
+      quantity_required: soldProduct.pack_size,
+      quantity_unit: soldProduct.pack_unit
+    });
+  }
 
-  if (!recipesResult.rows.length) {
+  if (!recipes.length) {
     return {
       mode: "unconfigured",
       stock_form: null,
@@ -874,11 +1003,10 @@ export async function consumeStockForInvoiceItem({
     };
   }
 
-  for (const recipe of recipesResult.rows) {
-    const componentProduct = await getProductRecord(
-      client,
-      recipe.component_product_id
-    );
+  for (const recipe of recipes) {
+    const componentProduct = usesOwnBulk
+      ? soldProduct
+      : await getProductRecord(client, recipe.component_product_id);
 
     if (!componentProduct) {
       const error = new Error(
@@ -896,7 +1024,7 @@ export async function consumeStockForInvoiceItem({
     let consumedQuantity;
 
     try {
-      consumedQuantity = convertStockQuantity(
+      consumedQuantity = convertStockMovementQuantity(
         requiredInRecipeUnit,
         recipe.quantity_unit,
         componentStockUnit
@@ -935,7 +1063,7 @@ export async function consumeStockForInvoiceItem({
         sold_product_id: soldProduct.id,
         component_product_id: componentProduct.id,
         warehouse_id: invoice.warehouse_id,
-        consumption_mode: "recipe",
+        consumption_mode: usesOwnBulk ? "direct" : "recipe",
         sold_quantity: soldQuantity,
         recipe_quantity: recipeQuantity,
         recipe_unit: recipe.quantity_unit,
@@ -948,7 +1076,7 @@ export async function consumeStockForInvoiceItem({
   }
 
   return {
-    mode: "recipe",
+    mode: usesOwnBulk ? "bulk" : "recipe",
     stock_form: null,
     package_size: null,
     package_unit: null,
@@ -984,6 +1112,7 @@ export async function reverseInvoiceStockConsumptions({
       warehouse_id: consumption.warehouse_id,
       product_id: consumption.component_product_id,
       quantity: consumption.consumed_quantity,
+      quantity_unit: consumption.consumed_unit,
       stock_form: consumption.stock_form,
       package_size: consumption.package_size,
       package_unit: consumption.package_unit,
@@ -1203,6 +1332,27 @@ export async function getBulkStockFlowComparison(filters = {}) {
   };
 }
 
+const invoiceBulkDoseJoin = `
+  INNER JOIN LATERAL (
+    SELECT component_product_id, quantity_required, quantity_unit
+    FROM product_recipes
+    WHERE finished_product_id = ii.product_id
+
+    UNION ALL
+
+    SELECT isc.component_product_id, isc.recipe_quantity, isc.recipe_unit
+    FROM invoice_stock_consumptions isc
+    WHERE isc.invoice_item_id = ii.id
+      AND isc.consumption_mode = 'direct'
+      AND isc.stock_form = 'bulk'
+      AND isc.reversed_at IS NULL
+      AND isc.recipe_quantity IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM product_recipes WHERE finished_product_id = ii.product_id
+      )
+  ) pr ON TRUE
+`;
+
 export async function getStockInvoiceBulkReconciliation(filters = {}) {
   await ensureStockSchema(pool);
   const invoiceConditions = [`i.status IN ('issued', 'partial', 'paid')`];
@@ -1278,11 +1428,12 @@ export async function getStockInvoiceBulkReconciliation(filters = {}) {
         COALESCE(SUM(ii.quantity * pr.quantity_required), 0) AS required_quantity
       FROM invoices i
       INNER JOIN invoice_items ii ON ii.invoice_id = i.id
-      INNER JOIN product_recipes pr ON pr.finished_product_id = ii.product_id
+      ${invoiceBulkDoseJoin}
       INNER JOIN products cp ON cp.id = pr.component_product_id
       INNER JOIN products fp ON fp.id = ii.product_id
       INNER JOIN warehouses w ON w.id = i.warehouse_id
       WHERE ${invoiceConditions.join(" AND ")}
+        AND ii.stock_form IS DISTINCT FROM 'package'
       GROUP BY
         i.warehouse_id,
         w.name,
@@ -1352,6 +1503,7 @@ export async function getStockInvoiceBulkReconciliation(filters = {}) {
         .join(" AND ")
         .replaceAll("pr.component_product_id", "isc.component_product_id")}
         AND isc.reversed_at IS NULL
+        AND isc.stock_form = 'bulk'
       GROUP BY
         isc.warehouse_id,
         w.name,
@@ -1404,10 +1556,16 @@ export async function getStockInvoiceBulkReconciliation(filters = {}) {
       WHERE ${invoiceConditions
         .filter((condition) => !condition.includes("pr.component_product_id"))
         .join(" AND ")}
+        AND ii.stock_form IS DISTINCT FROM 'package'
         AND NOT EXISTS (
           SELECT 1
           FROM product_recipes missing_pr
           WHERE missing_pr.finished_product_id = ii.product_id
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM invoice_stock_consumptions isc
+          WHERE isc.invoice_item_id = ii.id AND isc.reversed_at IS NULL
         );
       `,
       filters.productId ? invoiceValues.slice(0, -1) : invoiceValues
@@ -1710,12 +1868,13 @@ export async function getProductConsumptionReport(filters = {}) {
       MAX(i.invoice_date) AS last_invoice_date
     FROM invoices i
     INNER JOIN invoice_items ii ON ii.invoice_id = i.id
-    INNER JOIN product_recipes pr ON pr.finished_product_id = ii.product_id
+    ${invoiceBulkDoseJoin}
     INNER JOIN customers c ON c.id = i.customer_id
     INNER JOIN warehouses w ON w.id = i.warehouse_id
     INNER JOIN products cp ON cp.id = pr.component_product_id
     INNER JOIN products sp ON sp.id = ii.product_id
     WHERE ${conditions.join(" AND ")}
+      AND ii.stock_form IS DISTINCT FROM 'package'
     GROUP BY
       i.warehouse_id,
       w.name,
@@ -1915,7 +2074,7 @@ export async function performStockTransfer(data) {
           : "unit";
       const transferQuantity =
         item.quantity_unit && sourceStock.stock_form === STOCK_FORMS.BULK
-          ? convertStockQuantity(item.quantity, item.quantity_unit, quantityUnit)
+          ? convertStockMovementQuantity(item.quantity, item.quantity_unit, quantityUnit)
           : Number(item.quantity);
 
       if (Number(sourceStock.quantity) < transferQuantity) {
@@ -2037,6 +2196,10 @@ export async function performBulkToPackageTransform(data) {
       await client.query("BEGIN");
     }
 
+    if (!stockSchemaReady) {
+      await ensureStockSchema(client);
+    }
+
     const [sourceProduct, targetProduct] = await Promise.all([
       getProductRecord(client, data.source_product_id),
       getProductRecord(client, data.target_product_id)
@@ -2062,6 +2225,24 @@ export async function performBulkToPackageTransform(data) {
       throw error;
     }
 
+    validateProductPackage(targetProduct, data.package_size, data.package_unit);
+    const sourceUnit = normalizeStockUnit(sourceProduct.stock_unit || sourceProduct.unit);
+    const sourceFamily = getStockUnitFamily(sourceUnit);
+    let sourceQuantity = data.source_quantity;
+    if (sourceFamily !== "count" || sourceQuantity == null) {
+      const requiredQuantity = convertStockMovementQuantity(
+        data.target_quantity * data.package_size,
+        data.package_unit,
+        sourceUnit
+      );
+      sourceQuantity = sourceQuantity == null ? requiredQuantity : roundStockQuantity(sourceQuantity);
+      if (sourceQuantity < requiredQuantity) {
+        const error = new Error(`Ce conditionnement nécessite au moins ${requiredQuantity} ${sourceUnit}.`);
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+
     const sourceStock = await getStockItemByVariant(
       client,
       data.warehouse_id,
@@ -2075,7 +2256,7 @@ export async function performBulkToPackageTransform(data) {
       throw error;
     }
 
-    if (Number(sourceStock.quantity) < Number(data.source_quantity)) {
+    if (Number(sourceStock.quantity) < Number(sourceQuantity)) {
       const error = new Error("Stock vrac insuffisant pour effectuer la transformation.");
       error.statusCode = 400;
       throw error;
@@ -2125,7 +2306,7 @@ export async function performBulkToPackageTransform(data) {
       [
         transformation.id,
         data.source_product_id,
-        data.source_quantity,
+        sourceQuantity,
         STOCK_FORMS.BULK
       ]
     );
@@ -2133,7 +2314,7 @@ export async function performBulkToPackageTransform(data) {
     await updateStockQuantity(
       client,
       sourceStock.id,
-      Number(sourceStock.quantity) - Number(data.source_quantity)
+      Number(sourceStock.quantity) - Number(sourceQuantity)
     );
 
     const targetStock = await ensureStockItem(
@@ -2157,7 +2338,8 @@ export async function performBulkToPackageTransform(data) {
       product_id: data.source_product_id,
       warehouse_id: data.warehouse_id,
       movement_type: "TRANSFORM_OUT",
-      quantity: data.source_quantity,
+      quantity: sourceQuantity,
+      quantity_unit: sourceUnit,
       stock_form: STOCK_FORMS.BULK,
       unit_cost: data.unit_cost ?? 0,
       reference_type: "stock_transformation",
@@ -2171,6 +2353,7 @@ export async function performBulkToPackageTransform(data) {
       warehouse_id: data.warehouse_id,
       movement_type: "TRANSFORM_IN",
       quantity: data.target_quantity,
+      quantity_unit: "unit",
       stock_form: STOCK_FORMS.PACKAGE,
       package_size: data.package_size,
       package_unit: data.package_unit,

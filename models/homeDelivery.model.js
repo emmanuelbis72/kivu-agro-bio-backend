@@ -2,10 +2,15 @@ import fs from 'node:fs/promises';
 import { pool } from '../config/db.js';
 import { ensureStockSchema, performStockExit, performStockEntry } from './stock.model.js';
 import { calculateDeliveryDay, deliveryError, summarizeDeliveryDays } from '../utils/homeDelivery.util.js';
+import { postHomeDeliveryAccounting, reverseHomeDeliveryAccounting } from '../services/homeDeliveryAccounting.service.js';
+
+const businessToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Lubumbashi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 
 let schemaPromise;
 export function ensureHomeDeliverySchema() {
   schemaPromise ||= fs.readFile(new URL('../sql/migrations/2026-10-09_home_deliveries.sql',import.meta.url),'utf8')
+    .then(sql=>pool.query(sql))
+    .then(()=>fs.readFile(new URL('../sql/migrations/2026-11-13_home_delivery_accounting.sql',import.meta.url),'utf8'))
     .then(sql=>pool.query(sql)).catch(e=>{schemaPromise=undefined;throw e;});
   return schemaPromise;
 }
@@ -69,7 +74,7 @@ async function consumeDayStock(client,day,products,actor) {
 }
 export async function saveHomeDelivery(data,{id=null,actor=null,version=null,imported=null}={}) {
   await ensureHomeDeliverySchema();
-  if(data.apply_stock) await ensureStockSchema();
+  await ensureStockSchema();
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
@@ -80,6 +85,7 @@ export async function saveHomeDelivery(data,{id=null,actor=null,version=null,imp
       if(previous.status==='cancelled') throw deliveryError('Cette journée est annulée.');
       if(Number(version)!==previous.version) throw deliveryError('Cette journée a été modifiée ailleurs. Rechargez-la.',409);
       if(previous.stock_applied) await reverseDayStock(client,previous,actor);
+      await reverseHomeDeliveryAccounting(client,previous,actor);
     }
     const products=await validateReferences(client,data);
     const status=imported?.status || data.status || 'recorded';
@@ -101,8 +107,14 @@ export async function saveHomeDelivery(data,{id=null,actor=null,version=null,imp
         imported?.source_key || null,imported?.source_file || null,imported?.source_hash || null])).rows[0];
       if(!day){await client.query('ROLLBACK');return {skipped:true};}
     }
-    if(data.apply_stock){await consumeDayStock(client,{...day,delivery_date:data.delivery_date},products,actor);
+    if(status==='recorded' && data.apply_stock){await consumeDayStock(client,{...day,delivery_date:data.delivery_date},products,actor);
       await client.query('UPDATE home_delivery_days SET stock_applied=TRUE WHERE id=$1',[day.id]);day.stock_applied=true;}
+    day = {...day,delivery_date:data.delivery_date,cdf_per_usd:data.cdf_per_usd ?? null,remittances:data.remittances || [],accounting_entries:[]};
+    await client.query(`UPDATE home_delivery_days SET cdf_per_usd=$2,remittances=$3,accounting_entries='[]' WHERE id=$1`,
+      [day.id,day.cdf_per_usd,JSON.stringify(day.remittances)]);
+    if (status==='recorded' && !imported && (data.apply_accounting || previous?.accounting_entries?.length)) {
+      day.accounting_entries = await postHomeDeliveryAccounting(client,day,actor);
+    }
     await client.query('COMMIT');
     return calculateDeliveryDay({...day,delivery_date:data.delivery_date});
   } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
@@ -115,7 +127,9 @@ export async function cancelHomeDelivery(id,version,actor) {
     const day=(await client.query('SELECT * FROM home_delivery_days WHERE id=$1 FOR UPDATE',[id])).rows[0];
     if(!day) throw deliveryError('Journée introuvable.',404);
     if(Number(version)!==day.version) throw deliveryError('Rechargez la journée avant de l’annuler.',409);
-    if(day.status!=='cancelled'){await reverseDayStock(client,day,actor); await client.query(`UPDATE home_delivery_days SET status='cancelled',stock_applied=FALSE,version=version+1,updated_at=NOW() WHERE id=$1`,[id]);}
+    if(day.status!=='cancelled'){await reverseDayStock(client,day,actor);
+      await reverseHomeDeliveryAccounting(client,day,actor,businessToday());
+      await client.query(`UPDATE home_delivery_days SET status='cancelled',stock_applied=FALSE,accounting_entries='[]',version=version+1,updated_at=NOW() WHERE id=$1`,[id]);}
     await client.query('COMMIT');return day;
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }

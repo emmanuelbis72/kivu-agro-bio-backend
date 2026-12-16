@@ -22,6 +22,7 @@ import {
   getMarginByCustomerReport,
   getMarketingRatioReport,
   getProductLedgerReport,
+  getProductRankingReport,
   getProductSalesReport,
   getReceiptsJournalReport,
   getSupplierAgingReport,
@@ -969,6 +970,32 @@ const reportDefinitions = {
         rawValue: Number(summary.gross_margin_percent || 0),
         type: "number"
       }
+    ]
+  },
+  "product-ranking": {
+    title: "Classement des produits factures",
+    subtitle: "Du produit le plus vendu au moins vendu, selon la quantite facturee",
+    tableTitle: "Classement consolide des produits",
+    pdfLayout: "landscape",
+    buildFilename: (filters) =>
+      `classement-produits-${filters.start_date || "debut"}-${filters.end_date || "fin"}`,
+    columns: [
+      { key: "rank", header: "Rang", type: "integer", width: 42, xlsxWidth: 9 },
+      { key: "product_name", header: "Produit", width: 130, xlsxWidth: 30 },
+      { key: "sku", header: "SKU", width: 65, xlsxWidth: 16 },
+      { key: "category", header: "Categorie", width: 85, xlsxWidth: 20 },
+      { key: "total_quantity", header: "Qte totale", type: "number", width: 72, xlsxWidth: 15 },
+      { key: "quantity_share_percent", header: "Part %", type: "number", width: 55, xlsxWidth: 12 },
+      { key: "invoices_count", header: "Factures", type: "integer", width: 55, xlsxWidth: 12 },
+      { key: "customers_count", header: "Clients", type: "integer", width: 52, xlsxWidth: 11 },
+      { key: "total_sales_amount", header: "CA", type: "money", width: 85, xlsxWidth: 18 },
+      { key: "last_invoice_date", header: "Dern. vente", type: "date", width: 68, xlsxWidth: 15 }
+    ],
+    summaryItems: (summary) => [
+      { label: "Produits factures", value: Number(summary.total_products || 0), rawValue: Number(summary.total_products || 0), type: "integer" },
+      { label: "Quantite totale", value: Number(summary.total_quantity || 0), rawValue: Number(summary.total_quantity || 0), type: "number" },
+      { label: "Chiffre d'affaires", value: Number(summary.total_sales_amount || 0), rawValue: Number(summary.total_sales_amount || 0), type: "money" },
+      { label: "Produit No 1", value: summary.leader_product || "-", rawValue: summary.leader_product || "-" }
     ]
   },
   "sales-by-category": {
@@ -2156,6 +2183,17 @@ async function getProductSalesPayload(query) {
   };
 }
 
+async function getProductRankingPayload(query) {
+  const startDate = parseDateFilter(query.start_date, null);
+  const endDate = parseDateFilter(query.end_date, null);
+  const limit = parsePositiveLimit(query.limit, 5000, 5000);
+  const invoiceStatus = query.invoice_status && String(query.invoice_status).trim()
+    ? String(query.invoice_status).trim().toLowerCase()
+    : null;
+  const data = await getProductRankingReport({ startDate, endDate, invoiceStatus }, limit);
+  return { filters: { start_date: startDate, end_date: endDate, invoice_status: invoiceStatus, limit }, ...data };
+}
+
 async function getCategorySalesPayload(query) {
   const startDate = parseDateFilter(query.start_date, null);
   const endDate = parseDateFilter(query.end_date, null);
@@ -2686,6 +2724,7 @@ const reportLoaders = {
   "commission-due": getCommissionDuePayload,
   "product-ledger": getProductLedgerPayload,
   "product-sales": getProductSalesPayload,
+  "product-ranking": getProductRankingPayload,
   "stock-state": getStockStatePayload,
   "bulk-stock-flow": getBulkStockFlowPayload,
   "stock-reconciliation": getStockReconciliationPayload,
@@ -2753,6 +2792,10 @@ export function getProductLedgerReportHandler(req, res, next) {
 
 export function getProductSalesReportHandler(req, res, next) {
   return respondWithTableReport(req, res, next, "product-sales");
+}
+
+export function getProductRankingReportHandler(req, res, next) {
+  return respondWithTableReport(req, res, next, "product-ranking");
 }
 
 export function getCategorySalesReportHandler(req, res, next) {

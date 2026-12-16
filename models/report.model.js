@@ -1149,7 +1149,7 @@ export async function getProductSalesReport(filters = {}, limit = 500) {
         p.id AS product_id,
         p.name AS product_name,
         p.sku,
-        p.category,
+        COALESCE(NULLIF(TRIM(p.category), ''), 'Non classe') AS category,
         ii.quantity,
         ii.line_total,
         (ii.quantity * COALESCE(p.cost_price, 0)) AS line_cogs_amount,
@@ -1272,6 +1272,68 @@ export async function getProductSalesReport(filters = {}, limit = 500) {
         totalSalesAmount > 0
           ? roundAmount((grossProfitAmount / totalSalesAmount) * 100)
           : 0
+    },
+    rows
+  };
+}
+
+export async function getProductRankingReport(filters = {}, limit = 5000) {
+  await ensureReportsSchema(pool);
+
+  const { whereClause, values } = buildProductSalesFilters(filters);
+  const finalValues = [...values, limit];
+  const query = `
+    WITH ranked_sales AS (
+      SELECT
+        p.id AS product_id,
+        p.name AS product_name,
+        p.sku,
+        COALESCE(NULLIF(TRIM(p.category), ''), 'Non classe') AS category,
+        COUNT(DISTINCT i.id)::int AS invoices_count,
+        COUNT(DISTINCT i.customer_id)::int AS customers_count,
+        MIN(i.invoice_date) AS first_invoice_date,
+        MAX(i.invoice_date) AS last_invoice_date,
+        COALESCE(SUM(ii.quantity), 0) AS total_quantity,
+        COALESCE(SUM(ii.line_total), 0) AS total_sales_amount
+      FROM invoice_items ii
+      INNER JOIN invoices i ON i.id = ii.invoice_id
+      INNER JOIN products p ON p.id = ii.product_id
+      ${whereClause}
+      GROUP BY p.id, p.name, p.sku, p.category
+    )
+    SELECT
+      ROW_NUMBER() OVER (
+        ORDER BY total_quantity DESC, total_sales_amount DESC, product_name ASC
+      )::int AS rank,
+      *,
+      CASE WHEN SUM(total_quantity) OVER () > 0
+        THEN ROUND((total_quantity / SUM(total_quantity) OVER ()) * 100, 2)
+        ELSE 0
+      END AS quantity_share_percent
+    FROM ranked_sales
+    ORDER BY rank
+    LIMIT $${finalValues.length};
+  `;
+
+  const result = await pool.query(query, finalValues);
+  const rows = result.rows.map((row) => ({
+    ...row,
+    rank: Number(row.rank || 0),
+    invoices_count: Number(row.invoices_count || 0),
+    customers_count: Number(row.customers_count || 0),
+    total_quantity: roundAmount(row.total_quantity),
+    total_sales_amount: roundAmount(row.total_sales_amount),
+    quantity_share_percent: Number(row.quantity_share_percent || 0)
+  }));
+  const totalQuantity = rows.reduce((sum, row) => sum + row.total_quantity, 0);
+  const totalSales = rows.reduce((sum, row) => sum + row.total_sales_amount, 0);
+  return {
+    summary: {
+      total_products: rows.length,
+      total_quantity: roundAmount(totalQuantity),
+      total_sales_amount: roundAmount(totalSales),
+      leader_product: rows[0]?.product_name || null,
+      leader_quantity: rows[0]?.total_quantity || 0
     },
     rows
   };

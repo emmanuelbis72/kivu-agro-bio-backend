@@ -1,0 +1,13 @@
+import { execFileSync } from 'node:child_process';
+const run=(args,input)=>execFileSync('git',args,{encoding:'utf8',...(input===undefined?{}:{input})});
+if(run(['diff','--cached','--name-only']).trim())throw new Error('L’index contient déjà des fichiers ; vérifier avant de préparer le commit.');
+let app=run(['show','HEAD:app.js']);
+const anchor='import invoiceRoutes from "./routes/invoice.routes.js";';
+if(!app.includes(anchor))throw new Error('Import des factures absent.');
+app=app.replace(anchor,anchor+'\nimport homeDeliveryRoutes from "./routes/homeDelivery.routes.js";');
+const route='app.use("/api/invoices", invoiceRoutes);';
+if(!app.includes(route))throw new Error('Route des factures absente.');
+app=app.replace(route,route+'\napp.use("/api/home-deliveries", homeDeliveryRoutes);');
+const object=run(['hash-object','-w','--path=app.js','--stdin'],app).trim();
+run(['update-index','--cacheinfo',`100644,${object},app.js`]);
+console.log('Routes de livraison préparées dans l’index.');

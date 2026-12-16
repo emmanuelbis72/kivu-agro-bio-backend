@@ -8,6 +8,7 @@ import {
   getStockTransferById,
   getBulkStockFlowComparison,
   performStockEntry,
+  performStockEntries,
   performStockExit,
   performStockAdjustment,
   performStockTransfer,
@@ -155,22 +156,7 @@ export async function createStockEntryHandler(req, res, next) {
       created_by: req.body.created_by ? Number(req.body.created_by) : null
     });
 
-    let accounting = null;
-
-    if (String(referenceType || "").toLowerCase() === "purchase") {
-      try {
-        accounting = await autoPostStockPurchaseEntry({
-          stockMovement: result.movement,
-          accounting: req.body.accounting || {},
-          created_by: req.body.created_by ? Number(req.body.created_by) : null
-        });
-      } catch (accountingError) {
-        accounting = {
-          status: "error",
-          reason: accountingError.message
-        };
-      }
-    }
+    const accounting = await postEntryAccounting(result.movement, referenceType, req.body);
 
     return res.status(201).json({
       success: true,
@@ -179,6 +165,90 @@ export async function createStockEntryHandler(req, res, next) {
         ...result,
         accounting
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function postEntryAccounting(movement, referenceType, body) {
+  if (String(referenceType || "").toLowerCase() !== "purchase") return null;
+
+  try {
+    return await autoPostStockPurchaseEntry({
+      stockMovement: movement,
+      accounting: body.accounting || {},
+      created_by: body.created_by ? Number(body.created_by) : null
+    });
+  } catch (error) {
+    return { status: "error", reason: error.message };
+  }
+}
+
+export async function createStockEntriesHandler(req, res, next) {
+  try {
+    const { items } = req.body;
+    const warehouse_id = Number(req.body.warehouse_id);
+    const reference_type = String(req.body.reference_type || "manual").trim();
+    const notes = String(req.body.notes || "").trim();
+    if (!isPositiveInteger(warehouse_id) || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Choisissez un dépôt et ajoutez au moins une ligne de produit."
+      });
+    }
+    if (!["manual", "purchase", "supply", "initial_stock"].includes(reference_type)) {
+      return res.status(400).json({ success: false, message: "Choisissez un motif d’entrée valide." });
+    }
+
+    const entries = [];
+    const errors = [];
+    for (const [index, rawItem] of items.entries()) {
+      const item = rawItem || {};
+      const product_id = Number(item.product_id);
+      const quantity = Number(item.quantity);
+      const unit_cost = Number(item.unit_cost ?? 0);
+      const quantity_unit = item.quantity_unit ? normalizeStockUnit(item.quantity_unit, null) : null;
+      const variant = parseVariantPayload(item);
+      const lineErrors = [];
+      if (!isPositiveInteger(product_id)) lineErrors.push("Choisissez un produit.");
+      if (!isPositiveNumber(quantity)) lineErrors.push("Saisissez une quantité positive.");
+      if (variant.stock_form === "package" && isPositiveNumber(quantity) && !isPositiveInteger(quantity)) {
+        lineErrors.push("Le nombre de paquets doit être entier.");
+      }
+      if (item.quantity_unit && !quantity_unit) lineErrors.push("Sélectionnez une unité valide.");
+      if (!isNonNegativeNumber(unit_cost)) lineErrors.push("Saisissez un coût positif ou nul.");
+      validateVariant(variant, lineErrors);
+      if (lineErrors.length) errors.push("Ligne " + (index + 1) + " — " + lineErrors.join(" "));
+
+      entries.push({
+        warehouse_id,
+        product_id,
+        quantity,
+        quantity_unit,
+        unit_cost,
+        ...variant,
+        reference_type,
+        notes,
+        created_by: req.body.created_by ? Number(req.body.created_by) : null
+      });
+    }
+    if (errors.length) {
+      return res.status(400).json({ success: false, message: "Vérifiez les lignes de l’entrée.", errors });
+    }
+
+    if (!await getWarehouseById(warehouse_id)) {
+      return res.status(404).json({ success: false, message: "Dépôt introuvable." });
+    }
+    const results = await performStockEntries(entries);
+    for (const result of results) {
+      result.accounting = await postEntryAccounting(result.movement, reference_type, req.body);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Entrée de stock enregistrée.",
+      data: { items: results }
     });
   } catch (error) {
     next(error);
@@ -255,7 +325,12 @@ export async function createStockAdjustmentHandler(req, res, next) {
   try {
     const warehouse_id = Number(req.body.warehouse_id);
     const product_id = Number(req.body.product_id);
-    const new_quantity = Number(req.body.new_quantity);
+    const rawQuantity = req.body.new_quantity;
+    const new_quantity =
+      typeof rawQuantity === "number" ||
+      (typeof rawQuantity === "string" && rawQuantity.trim() !== "")
+        ? Number(rawQuantity)
+        : NaN;
     const variant = parseVariantPayload(req.body);
     const errors = [];
 
@@ -268,7 +343,9 @@ export async function createStockAdjustmentHandler(req, res, next) {
     }
 
     if (!isNonNegativeNumber(new_quantity)) {
-      errors.push("Le champ 'new_quantity' doit être un nombre >= 0.");
+      errors.push(
+        "Le nouveau stock est obligatoire et doit être un nombre supérieur ou égal à zéro."
+      );
     }
 
     validateVariant(variant, errors);
@@ -385,6 +462,9 @@ export async function createStockTransferHandler(req, res, next) {
       }
 
       validateVariant(variant, errors);
+      if (variant.stock_form === "package" && !isPositiveInteger(quantity)) {
+        errors.push("Le nombre de paquets transférés doit être entier.");
+      }
 
       if (errors.length > 0) {
         return res.status(400).json({
@@ -435,7 +515,10 @@ export async function createBulkToPackageTransformHandler(req, res, next) {
     const warehouse_id = Number(req.body.warehouse_id);
     const source_product_id = Number(req.body.source_product_id);
     const target_product_id = Number(req.body.target_product_id);
-    const source_quantity = Number(req.body.source_quantity);
+    const source_quantity =
+      req.body.source_quantity == null || req.body.source_quantity === ""
+        ? null
+        : Number(req.body.source_quantity);
     const target_quantity = Number(req.body.target_quantity);
     const package_size = Number(req.body.package_size);
     const package_unit = normalizeUnit(req.body.package_unit);
@@ -453,12 +536,12 @@ export async function createBulkToPackageTransformHandler(req, res, next) {
       errors.push("Le champ 'target_product_id' est invalide.");
     }
 
-    if (!isPositiveNumber(source_quantity)) {
-      errors.push("Le champ 'source_quantity' doit être > 0.");
+    if (source_quantity !== null && !isPositiveNumber(source_quantity)) {
+      errors.push("La quantité de vrac doit être positive.");
     }
 
-    if (!isPositiveNumber(target_quantity)) {
-      errors.push("Le champ 'target_quantity' doit être > 0.");
+    if (!isPositiveInteger(target_quantity)) {
+      errors.push("Le nombre de paquets créés doit être entier et positif.");
     }
 
     if (!isPositiveNumber(package_size)) {

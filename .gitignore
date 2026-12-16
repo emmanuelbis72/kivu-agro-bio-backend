@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 *.log
+.whatsapp-media/
 
 # External website/progiciel artifacts kept outside the backend repo
 outputs/

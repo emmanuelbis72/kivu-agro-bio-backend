@@ -14,7 +14,7 @@ export function normalizeStockUnit(value, fallback = "unit") {
     .trim()
     .toLowerCase();
 
-  if (UNIT_DEFINITIONS[normalized]) {
+  if (Object.hasOwn(UNIT_DEFINITIONS, normalized)) {
     return normalized === "piece" ? "unit" : normalized;
   }
 

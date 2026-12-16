@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import { whatsappRoutes } from "./services/whatsapp/production.js";
 
 import healthRoutes from "./routes/health.routes.js";
 import productRoutes from "./routes/product.routes.js";
@@ -47,11 +49,16 @@ app.use(
   })
 );
 
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "blob:"] } } }));
 app.use(morgan("dev"));
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "10mb", verify: (req, res, buffer) => {
+  if (req.originalUrl.split('?')[0] === '/api/whatsapp/webhook') req.rawBody = Buffer.from(buffer);
+} }));
 app.use(express.urlencoded({ extended: true }));
 app.use(optionalAuthenticate);
+app.get('/api/whatsapp/session', (req, res) => res.json({ demo: false }));
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/whatsapp', express.static(fileURLToPath(new URL('./public/whatsapp/', import.meta.url))));
 
 app.get("/", (req, res) => {
   res.status(200).json({

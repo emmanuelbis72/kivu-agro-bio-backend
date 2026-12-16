@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="2660" viewBox="0 0 1240 2660"><rect width="100%" height="100%" fill="#DED9CF"/><g transform="translate(20 20)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#2F7D69" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#2F7D69"/>
+    <circle cx="530" cy="74" r="50" fill="#B9E2D0" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#2F7D69" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">MENTHE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#B9E2D0" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Fraîcheur · Digestion · Confort respiratoire</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#2F7D69" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 20)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#476D45" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#476D45"/>
+    <circle cx="530" cy="74" r="50" fill="#C7D9A8" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#476D45" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">ROMARIN</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#C7D9A8" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Tonique · Concentration · Confort musculaire</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#476D45" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(20 400)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#A87900" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#A87900"/>
+    <circle cx="530" cy="74" r="50" fill="#F4D84A" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#A87900" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="1">ZESTE DE CITRON</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#F4D84A" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Vitalité · Digestion · Air frais</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#A87900" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 400)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#236B59" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#236B59"/>
+    <circle cx="530" cy="74" r="50" fill="#9ED8BE" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#236B59" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">ARBRE À THÉ</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#9ED8BE" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Pureté cutanée · Hygiène · Défenses naturelles</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#236B59" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(20 780)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#784332" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#784332"/>
+    <circle cx="530" cy="74" r="50" fill="#D4A079" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#784332" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="1">CLOU DE GIROFLE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#D4A079" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Confort buccal · Digestion · Tonus</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#784332" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 780)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#347A80" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#347A80"/>
+    <circle cx="530" cy="74" r="50" fill="#AAD9D8" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#347A80" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">EUCALYPTUS</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#AAD9D8" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Respiration · Fraîcheur · Confort hivernal</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#347A80" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(20 1160)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#8B3F27" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#8B3F27"/>
+    <circle cx="530" cy="74" r="50" fill="#E4A06C" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#8B3F27" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">CANNELLE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#E4A06C" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Chaleur · Tonus · Confort digestif</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#8B3F27" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 1160)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#6D812D" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#6D812D"/>
+    <circle cx="530" cy="74" r="50" fill="#D6DC72" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#6D812D" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">CITRONNELLE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#D6DC72" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Fraîcheur · Répulsif traditionnel · Confort</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#6D812D" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(20 1540)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#325C4B" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#325C4B"/>
+    <circle cx="530" cy="74" r="50" fill="#ABC5A4" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#325C4B" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">CYPRÈS</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#ABC5A4" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Jambes légères · Circulation · Respiration</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#325C4B" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 1540)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#4A7138" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#4A7138"/>
+    <circle cx="530" cy="74" r="50" fill="#B6D78F" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#4A7138" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="1">BASILIC EXOTIQUE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#B6D78F" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Digestion · Détente · Confort abdominal</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#4A7138" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(20 1920)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#66548C" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#66548C"/>
+    <circle cx="530" cy="74" r="50" fill="#C9B9E8" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#66548C" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">LAVANDE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ESSENTIELLE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#C9B9E8" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="22" font-weight="600">Détente · Sommeil · Confort cutané</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#66548C" font-family="Arial,sans-serif" font-size="22" font-weight="700">10 ml</text>
+  </g><g transform="translate(640 1920)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#9A6C22" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#9A6C22"/>
+    <circle cx="530" cy="74" r="50" fill="#E4C57B" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#9A6C22" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">HUILE DE LIN</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE VÉGÉTALE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#E4C57B" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="21" font-weight="600">Oméga-3 · Cœur · Équilibre nutritionnel</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#9A6C22" font-family="Arial,sans-serif" font-size="22" font-weight="700">30 ml</text>
+  </g><g transform="translate(20 2300)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#8A5821" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#8A5821"/>
+    <circle cx="530" cy="74" r="50" fill="#E4A94A" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#8A5821" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="1">HUILE DE COURGE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE VÉGÉTALE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#E4A94A" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="21" font-weight="600">Confort urinaire &amp; prostate · Cœur</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#8A5821" font-family="Arial,sans-serif" font-size="22" font-weight="700">30 ml</text>
+  </g><g transform="translate(640 2300)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#2E6072" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#2E6072"/>
+    <circle cx="530" cy="74" r="50" fill="#9CC9D2" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#2E6072" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">FOIE DE MORUE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ALIMENTAIRE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#9CC9D2" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="21" font-weight="600">Vitamines A &amp; D · Os · Immunité</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#2E6072" font-family="Arial,sans-serif" font-size="22" font-weight="700">30 ml</text>
+  </g></svg>

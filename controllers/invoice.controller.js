@@ -1,3 +1,4 @@
+import { normalizeStockUnit } from "../utils/stockUnit.util.js";
 import { getCustomerById } from "../models/customer.model.js";
 import { getProductById } from "../models/product.model.js";
 import { getWarehouseById } from "../models/warehouse.model.js";
@@ -168,6 +169,18 @@ export async function createInvoiceHandler(req, res, next) {
       const product_id = Number(rawItem.product_id);
       const quantity = Number(rawItem.quantity);
       const unit_price = Number(rawItem.unit_price);
+      const isPackaged = rawItem.stock_form === "package";
+      const package_size = isPackaged ? Number(rawItem.package_size) : null;
+      const package_unit = isPackaged
+        ? String(rawItem.package_unit || "").trim().toLowerCase()
+        : null;
+      if (isPackaged && (!Number.isFinite(package_size) || package_size <= 0 ||
+          !normalizeStockUnit(package_unit, null))) {
+        return res.status(400).json({
+          success: false,
+          message: "Indiquez un format valide pour le stock en paquets."
+        });
+      }
 
       if (!isPositiveInteger(product_id)) {
         return res.status(400).json({
@@ -216,9 +229,9 @@ export async function createInvoiceHandler(req, res, next) {
         unit_price,
         line_total,
         unit_cost: Number(product.cost_price ?? 0),
-        stock_form: null,
-        package_size: null,
-        package_unit: null
+        stock_form: isPackaged ? "package" : null,
+        package_size,
+        package_unit
       });
     }
 
@@ -458,6 +471,18 @@ export async function updateInvoiceHandler(req, res, next) {
       const product_id = Number(rawItem.product_id);
       const quantity = Number(rawItem.quantity);
       const unit_price = Number(rawItem.unit_price);
+      const isPackaged = rawItem.stock_form === "package";
+      const package_size = isPackaged ? Number(rawItem.package_size) : null;
+      const package_unit = isPackaged
+        ? String(rawItem.package_unit || "").trim().toLowerCase()
+        : null;
+      if (isPackaged && (!Number.isFinite(package_size) || package_size <= 0 ||
+          !normalizeStockUnit(package_unit, null))) {
+        return res.status(400).json({
+          success: false,
+          message: "Indiquez un format valide pour le stock en paquets."
+        });
+      }
 
       if (!isPositiveInteger(product_id)) {
         return res.status(400).json({
@@ -506,9 +531,9 @@ export async function updateInvoiceHandler(req, res, next) {
         unit_price,
         line_total,
         unit_cost: Number(product.cost_price ?? 0),
-        stock_form: null,
-        package_size: null,
-        package_unit: null
+        stock_form: isPackaged ? "package" : null,
+        package_size,
+        package_unit
       });
     }
 

@@ -20,6 +20,7 @@ import {
   getMonthlyCloseReportHandler,
   getProductConsumptionReportHandler,
   getProductLedgerReportHandler,
+  getProductRankingReportHandler,
   getProductSalesReportHandler,
   getReceiptsJournalReportHandler,
   getSupplierAgingReportHandler,
@@ -53,6 +54,7 @@ router.get("/marketing-ratio", getMarketingRatioReportHandler);
 router.get("/commission-due", getCommissionDueReportHandler);
 router.get("/product-ledger", getProductLedgerReportHandler);
 router.get("/product-sales", getProductSalesReportHandler);
+router.get("/product-ranking", getProductRankingReportHandler);
 router.get("/stock-state", getStockStateReportHandler);
 router.get("/bulk-stock-flow", getBulkStockFlowReportHandler);
 router.get("/stock-reconciliation", getStockReconciliationReportHandler);

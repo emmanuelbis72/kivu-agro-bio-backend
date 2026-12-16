@@ -1,0 +1,541 @@
+[
+  {
+    "id": 42,
+    "name": "Ail en poudre 100g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 9,
+    "name": "Antibiotique naturel 150g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 41,
+    "name": "Argile verte 200g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 23,
+    "name": "Artemisia 105g",
+    "unit": "piece",
+    "selling_price": "5.70",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 76,
+    "name": "Artemisia 35g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 25,
+    "name": "Aubergine sauvage",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 32,
+    "name": "Baobab",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 37,
+    "name": "Basilic sacré 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 51,
+    "name": "Beurre au curcuma 200g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 49,
+    "name": "Beurre au fenugrec 200g",
+    "unit": "piece",
+    "selling_price": "14.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 50,
+    "name": "Beurre de karité",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 12,
+    "name": "Body booster 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 15,
+    "name": "Cacao en poudre 180g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 28,
+    "name": "Café arabica 200g",
+    "unit": "piece",
+    "selling_price": "4.80",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 30,
+    "name": "Cannelle en baton",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 29,
+    "name": "Cannelle en poudre 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 33,
+    "name": "Chococafé",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 34,
+    "name": "Clous de girofle en poudre",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 54,
+    "name": "Cristaux de menthe",
+    "unit": "piece",
+    "selling_price": "3.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 31,
+    "name": "Curcuma 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 45,
+    "name": "Djeka en poudre 100g",
+    "unit": "piece",
+    "selling_price": "6.29",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 46,
+    "name": "Etoile d'anis 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 36,
+    "name": "Fenugrec",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 43,
+    "name": "Fraicheur bio",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 3,
+    "name": "Full detox 150g",
+    "unit": "piece",
+    "selling_price": "5.10",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 1,
+    "name": "Full Energie 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 2,
+    "name": "Full options 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 53,
+    "name": "Gingembre 150g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 6,
+    "name": "Ginseng",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 14,
+    "name": "Graines de chia 250g",
+    "unit": "piece",
+    "selling_price": "3.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 13,
+    "name": "Graines de chia 500g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 26,
+    "name": "Graines de lin 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 8,
+    "name": "Graines de Moringa 200g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 20,
+    "name": "Graines de nigelle",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 47,
+    "name": "Graines de sesame 200g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 16,
+    "name": "Hibiscus bissap",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 56,
+    "name": "Huile cheveux",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 59,
+    "name": "Huile clous de girofle",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 74,
+    "name": "Huile contre hémorroïdes",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 66,
+    "name": "Huile contre vergetures et elixir",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 58,
+    "name": "Huile de baobab",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 55,
+    "name": "Huile de coco",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 60,
+    "name": "Huile de courge",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 62,
+    "name": "Huile de curcuma 100ml",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 63,
+    "name": "Huile de fenugrec",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 77,
+    "name": "Huile de ginseng et maca",
+    "unit": "piece",
+    "selling_price": "5.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 64,
+    "name": "Huile de moringa",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 61,
+    "name": "Huile de neem",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 68,
+    "name": "Huile de nigelle",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 67,
+    "name": "Huile de ricin",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 75,
+    "name": "Huile de ricin 200g",
+    "unit": "piece",
+    "selling_price": "10.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 65,
+    "name": "Huile de romarin",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 57,
+    "name": "Huile kigelia 100ml",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 35,
+    "name": "Kigelia en poudre 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 48,
+    "name": "Laurier en poudre",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 4,
+    "name": "Libido power 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 17,
+    "name": "Lotus bleu",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 5,
+    "name": "Maca 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 52,
+    "name": "Mafuta ye ngombe",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 44,
+    "name": "Masala 150g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 7,
+    "name": "Moringa en poudre 150g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 24,
+    "name": "Mucuna 150g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 38,
+    "name": "Neem en poudre 150g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 21,
+    "name": "Nepnep 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 11,
+    "name": "Noix de cola 200g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 19,
+    "name": "Ortie bio",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 10,
+    "name": "Petit cola 100g",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 27,
+    "name": "Respire bio 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 22,
+    "name": "Roi des herbes",
+    "unit": "piece",
+    "selling_price": "6.30",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 40,
+    "name": "Romarin 180g",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 69,
+    "name": "Savon au curcuma",
+    "unit": "piece",
+    "selling_price": "2.20",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 71,
+    "name": "SAVON MORINGA",
+    "unit": "piece",
+    "selling_price": "2.20",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 70,
+    "name": "SAVON NOIR",
+    "unit": "piece",
+    "selling_price": "2.20",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 18,
+    "name": "Spiruline 100g",
+    "unit": "piece",
+    "selling_price": "8.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 39,
+    "name": "stevia 100g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 73,
+    "name": "Tamarin 150g",
+    "unit": "piece",
+    "selling_price": "4.50",
+    "product_role": "finished_product"
+  },
+  {
+    "id": 72,
+    "name": "Thé de chia",
+    "unit": "piece",
+    "selling_price": "4.00",
+    "product_role": "finished_product"
+  }
+]

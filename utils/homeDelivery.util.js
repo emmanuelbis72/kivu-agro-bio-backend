@@ -30,6 +30,22 @@ export function normalizeDeliveryDay(body, { historical = false } = {}) {
   if (!Array.isArray(body.sales) || !body.sales.length || body.sales.length > 500) throw deliveryError('Ajoutez au moins une livraison.');
   if (!Array.isArray(body.expenses ?? []) || (body.expenses || []).length > 200) throw deliveryError('Dépenses invalides.');
   if (body.apply_stock !== undefined && typeof body.apply_stock !== 'boolean') throw deliveryError('Option de stock invalide.');
+  if (body.apply_accounting !== undefined && typeof body.apply_accounting !== 'boolean') throw deliveryError('Option comptable invalide.');
+  const rawRate = body.cdf_per_usd === '' || body.cdf_per_usd == null ? null : Number(body.cdf_per_usd);
+  if (rawRate !== null && (!Number.isFinite(rawRate) || rawRate < 0.000001 || rawRate > 9999999999 || typeof body.cdf_per_usd === 'boolean')) throw deliveryError('Taux FC pour 1 USD invalide.');
+  const cdf_per_usd = rawRate === null ? null : Math.round(rawRate * 1000000) / 1000000;
+  if (!Array.isArray(body.remittances ?? []) || (body.remittances || []).length > 200) throw deliveryError('Reversements invalides.');
+  const remittances = (body.remittances || []).map(payment => {
+    if (!payment || typeof payment !== 'object') throw deliveryError('Reversement invalide.');
+    if (!['cash','bank_transfer','mobile_money'].includes(payment.method)) throw deliveryError('Mode de reversement invalide.');
+    if (!['USD','CDF'].includes(payment.currency)) throw deliveryError('Devise de reversement invalide.');
+    const amount = money(payment.amount, 'Reversement');
+    if (amount <= 0) throw deliveryError('Le reversement doit être positif.');
+    const remittanceDate = normalizeBusinessDate(payment.date, 'date de reversement', { required:true });
+    if (remittanceDate.error) throw deliveryError(remittanceDate.error);
+    if (remittanceDate.value < date.value || remittanceDate.value > today) throw deliveryError('La date de reversement doit être comprise entre la livraison et aujourd’hui.');
+    return {amount,currency:payment.currency,method:payment.method,date:remittanceDate.value,reference:text(payment.reference,160)};
+  });
   const sales = body.sales.map((sale) => {
     if (!Array.isArray(sale.items) || sale.items.length > 100) throw deliveryError('Lignes de produits invalides.');
     const items = sale.items.map((item) => {
@@ -42,10 +58,10 @@ export function normalizeDeliveryDay(body, { historical = false } = {}) {
         confidence: historical ? item.confidence || 'confirmation' : 'entered',
         stated_line_amount: historical ? money(item.stated_line_amount, 'Prix cité', true) : null,
         source_line: historical ? item.source_line || null : null,
-        line_total: quantity !== null && unit_price !== null ? roundDelivery(quantity * unit_price) : null };
+        line_total: quantity !== null && unit_price !== null ? money(quantity * unit_price, 'Total du produit') : null };
     });
     if (!historical && !items.length) throw deliveryError('Chaque livraison doit contenir au moins un produit.');
-    const amount = historical ? money(sale.amount, 'Vente', true) : roundDelivery(items.reduce((s,i)=>s+i.line_total,0));
+    const amount = historical ? money(sale.amount, 'Vente', true) : money(items.reduce((s,i)=>s+i.line_total,0), 'Vente');
     return { ...sale, label: text(sale.label, 250) || 'Livraison', items, amount,
       extra_amount_cdf: historical ? money(sale.extra_amount_cdf, 'Complément de vente FC', true) : null,
       currency: ['USD','CDF'].includes(sale.currency || 'USD') ? sale.currency || 'USD' : (()=>{throw deliveryError('Devise invalide.');})(),
@@ -58,7 +74,9 @@ export function normalizeDeliveryDay(body, { historical = false } = {}) {
   if (!courier_name) throw deliveryError('Le nom du livreur est obligatoire.');
   return { customer_id:Number(body.customer_id), warehouse_id:Number(body.warehouse_id), delivery_date:date.value, courier_name,
     split_basis:body.split_basis || 'sales', fees_recipient:body.fees_recipient || 'courier', sales, expenses,
-    notes:text(body.notes,4000), apply_stock:!historical && body.apply_stock === true };
+    notes:text(body.notes,4000), apply_stock:!historical,
+    apply_accounting:!historical || body.apply_accounting === true,
+    cdf_per_usd, remittances };
 }
 
 // USD and CDF remain separate: an undocumented exchange rate must never change a ledger.
@@ -73,7 +91,9 @@ export function calculateDeliveryDay(day) {
     const splitBase = roundDelivery(sales + sharedFees - (day.split_basis==='net_result' ? expenses : 0));
     const commission = roundDelivery(splitBase * 0.15);
     const kab = roundDelivery(splitBase - commission - (day.split_basis!=='net_result' ? expenses : 0) + (day.fees_recipient==='kab' ? fees : 0));
-    totals[currency] = { sales,fees,expenses,split_base:splitBase,commission,kab,courier:roundDelivery(commission+(day.fees_recipient==='courier'?fees:0)) };
+    const remitted = roundDelivery((day.remittances || []).filter(p=>p.currency===currency).reduce((sum,p)=>sum+Number(p.amount),0));
+    totals[currency] = { sales,fees,expenses,split_base:splitBase,commission,kab,courier:roundDelivery(commission+(day.fees_recipient==='courier'?fees:0)),
+      remitted, outstanding:roundDelivery(kab-remitted) };
   }
   const reported = day.reported || {};
   return { ...day, totals, delivery_count:(day.sales || []).filter(s=>!['aggregate','undocumented'].includes(s.source_kind)).length,
@@ -85,7 +105,7 @@ export function calculateDeliveryDay(day) {
 }
 export function summarizeDeliveryDays(days) {
   const summary = { days:days.length,deliveries:0,needs_review:0,cancelled:0,unknown_sales:0,unknown_fees:0, currencies:{} };
-  for (const c of ['USD','CDF']) summary.currencies[c] = {sales:0,fees:0,expenses:0,commission:0,kab:0,courier:0,review_sales:0};
+  for (const c of ['USD','CDF']) summary.currencies[c] = {sales:0,fees:0,expenses:0,commission:0,kab:0,courier:0,remitted:0,outstanding:0,review_sales:0};
   for (const day of days) {
     if(day.status==='cancelled'){summary.cancelled++;continue;}
     const d=calculateDeliveryDay(day);
@@ -93,7 +113,7 @@ export function summarizeDeliveryDays(days) {
     if(day.status==='needs_review') summary.needs_review++;
     for(const c of ['USD','CDF']) {
       if(day.status==='needs_review'){summary.currencies[c].review_sales+=d.totals[c].sales;continue;}
-      for(const k of ['sales','fees','expenses','commission','kab','courier']) summary.currencies[c][k]+=d.totals[c][k];
+      for(const k of ['sales','fees','expenses','commission','kab','courier','remitted','outstanding']) summary.currencies[c][k]+=d.totals[c][k];
     }
   }
   for(const c of ['USD','CDF']) for(const k in summary.currencies[c]) summary.currencies[c][k]=roundDelivery(summary.currencies[c][k]);

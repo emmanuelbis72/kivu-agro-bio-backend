@@ -1,0 +1,16 @@
+{
+  "lignes_source": 5781,
+  "liens_uniques": 5781,
+  "doublons": 0,
+  "formats_rejetes": 0,
+  "consultations_publiques": 20,
+  "statuts_publics": {
+    "Aperçu disponible": 20,
+    "Non consulté": 5761
+  },
+  "groupes_qualifies": 0,
+  "raison": "Effectifs et droits de publication non disponibles dans les aperçus publics.",
+  "source_sha256": "4c33265e68aab6ba2aea0e4e16f24f532342124fdc6c3844a28498be240e433d",
+  "arret_limitation": false,
+  "duree_secondes": 13.7
+}

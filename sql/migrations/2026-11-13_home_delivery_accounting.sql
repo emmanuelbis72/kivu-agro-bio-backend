@@ -1,0 +1,4 @@
+ALTER TABLE home_delivery_days
+  ADD COLUMN IF NOT EXISTS accounting_entries JSONB NOT NULL DEFAULT '[]',
+  ADD COLUMN IF NOT EXISTS cdf_per_usd NUMERIC(18,6),
+  ADD COLUMN IF NOT EXISTS remittances JSONB NOT NULL DEFAULT '[]';

@@ -20,9 +20,9 @@ export async function listHomeDeliveriesHandler(req,res,next) {
           {label:'Ventes enregistrées USD',value:fmt(s.currencies.USD.sales)},
           {label:'Part KAB USD',value:fmt(s.currencies.USD.kab)},
           {label:'Part livreur USD',value:fmt(s.currencies.USD.courier)},
-          {label:'Ventes à vérifier USD',value:fmt(s.currencies.USD.review_sales)},
-          {label:'Ventes enregistrées FC',value:fmt(s.currencies.CDF.sales,'CDF')},
-          {label:'Ventes à vérifier FC',value:fmt(s.currencies.CDF.review_sales,'CDF')}
+          {label:'Reversements reçus USD / FC',value:fmt(s.currencies.USD.remitted)+' / '+fmt(s.currencies.CDF.remitted,'CDF')},
+          {label:'Solde KAB USD / FC',value:fmt(s.currencies.USD.outstanding)+' / '+fmt(s.currencies.CDF.outstanding,'CDF')},
+          {label:'Ventes à vérifier USD / FC',value:fmt(s.currencies.USD.review_sales)+' / '+fmt(s.currencies.CDF.review_sales,'CDF')}
         ],columns:[{header:'Date',key:'delivery_date',width:62},{header:'Compte',key:'customer_name',width:138},{header:'État',key:'state',width:65},
           {header:'Ventes USD / FC',key:'sales_text',width:100},{header:'Dépenses USD / FC',key:'expense_text',width:100},{header:'Part KAB USD / FC',key:'kab_text',width:100},{header:'Part livreur USD / FC',key:'courier_text',width:96}]};
       const rows=data.rows.map(d=>({...d,state:state[d.status],sales_text:fmt(d.totals.USD.sales)+'\n'+fmt(d.totals.CDF.sales,'CDF'),

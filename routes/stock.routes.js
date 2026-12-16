@@ -1,6 +1,7 @@
 import express from "express";
 import {
   createStockEntryHandler,
+  createStockEntriesHandler,
   createStockExitHandler,
   createStockAdjustmentHandler,
   createBulkToPackageTransformHandler,
@@ -28,6 +29,7 @@ router.get("/transfers", getStockTransfersHandler);
 router.get("/transfers/:id", getStockTransferByIdHandler);
 
 router.post("/entry", createStockEntryHandler);
+router.post("/entries", createStockEntriesHandler);
 router.post("/exit", createStockExitHandler);
 router.post("/adjustment", createStockAdjustmentHandler);
 

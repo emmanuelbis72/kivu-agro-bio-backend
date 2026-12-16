@@ -362,7 +362,12 @@ export async function createInvoiceWithItems(data) {
       const stockConsumption = await consumeStockForInvoiceItem({
         client,
         invoice,
-        invoiceItem: insertedItem,
+        invoiceItem: {
+          ...insertedItem,
+          stock_form: item.stock_form,
+          package_size: item.package_size,
+          package_unit: item.package_unit
+        },
         soldProduct,
         created_by: data.created_by || null,
         schema_ready: true
@@ -557,7 +562,7 @@ async function ensureInvoiceCanBeChanged(client, invoiceId) {
     SELECT *
     FROM invoices
     WHERE id = $1
-    LIMIT 1;
+    FOR UPDATE;
     `,
     [invoiceId]
   );
@@ -699,7 +704,12 @@ export async function updateInvoiceWithItems(id, data) {
       const stockConsumption = await consumeStockForInvoiceItem({
         client,
         invoice: updatedInvoice,
-        invoiceItem: insertedItem,
+        invoiceItem: {
+          ...insertedItem,
+          stock_form: item.stock_form,
+          package_size: item.package_size,
+          package_unit: item.package_unit
+        },
         soldProduct: productResult.rows[0],
         created_by: data.created_by || invoice.created_by || null,
         schema_ready: true

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><g transform="translate(0 0)">
+    <rect width="600" height="360" rx="28" fill="#FBF8EF" stroke="#2E6072" stroke-width="8"/>
+    <path d="M0 0H600V78C432 112 180 48 0 96Z" fill="#2E6072"/>
+    <circle cx="530" cy="74" r="50" fill="#9CC9D2" opacity=".95"/>
+    <path d="M504 100 Q542 28 576 18 M524 70q-35-22-51 4 M546 48q30-22 43-4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <text x="34" y="51" fill="#fff" font-family="Georgia,serif" font-size="31" font-weight="700" letter-spacing="5">UZURI</text>
+    <text x="300" y="158" text-anchor="middle" fill="#2E6072" font-family="Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="1">FOIE DE MORUE</text>
+    <text x="300" y="198" text-anchor="middle" fill="#5B574E" font-family="Arial,sans-serif" font-size="24" letter-spacing="2">HUILE ALIMENTAIRE</text>
+    <line x1="72" y1="224" x2="528" y2="224" stroke="#9CC9D2" stroke-width="4"/>
+    <text x="300" y="264" text-anchor="middle" fill="#333129" font-family="Arial,sans-serif" font-size="21" font-weight="600">Vitamines A &amp; D · Os · Immunité</text>
+    <text x="34" y="329" fill="#6A655B" font-family="Arial,sans-serif" font-size="16">USAGE TRADITIONNEL</text>
+    <text x="566" y="329" text-anchor="end" fill="#2E6072" font-family="Arial,sans-serif" font-size="22" font-weight="700">30 ml</text>
+  </g></svg>
